@@ -329,7 +329,12 @@ The daemon generates the `.liq` script from this file. Users never edit Liquidso
 4. ✅ Mixxx DB: every field decoded, path mapping verified, 7,188 beat grids.
 5. ⏳ Local phase anchors + real-track transitions rendered for a listening test.
 
-**Phase 1: MVP (replaces Mixxx for your daily stream)**
+**Phase 1: MVP (replaces Mixxx for your daily stream)**. Built; see [README.md](README.md). Verified end to end in Docker with Icecast: crossfades without gaps, skip, queue and `next.set` (re-picks a track the engine already fetched), repeat and shuffle, playlists and M3U, EQ and duck, history, now-playing, reconnect backoff, the stream ending when nothing is left and coming back when something is queued, and resuming an interrupted track after a restart. Daemon plus Liquidsoap: **≈ 72 MB RAM, ~13 % of one core** (two decks, 3 encoders). Deviations from the plan:
+- Fallback is decided in Go (the daemon hands out fallback tracks), not by a Liquidsoap `fallback`.
+- The engine stops the outputs itself after 3 s with nothing to play, because `smooth_add` keeps the mix alive with silence.
+- Tracks without loudness data (not in Mixxx, not yet analyzed) play at 0 dB until the Phase 2 analyzer covers them.
+- `stream.stop` disconnects from Icecast; the engine keeps playing (and logging history) meanwhile.
+- Each transition stalls the Liquidsoap clock by 0.2–0.3 s when the next file opens. No audio is lost (it catches up, and Icecast buffers), but it was measured on a Docker Desktop bind mount; re-measure on Linux with the NAS.
 - Config, SQLite, scanner (startup/interval/manual), Mixxx import with path mapping
 - Queue, playlists (M3U), repeat one/all/off, shuffle (playlist/folder/library)
 - Command layer + CLI, `.liq` generation + Liquidsoap supervision

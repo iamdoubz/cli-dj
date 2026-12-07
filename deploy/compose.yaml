@@ -1,0 +1,18 @@
+# docker compose up -d   (first: mkdir data && cp ../clidj.example.toml data/clidj.toml, set icecast host = "icecast")
+# CLI: docker compose exec clidj clidj status
+services:
+  icecast:
+    image: libretime/icecast:2.5.0-alpine
+    environment:
+      ICECAST_SOURCE_PASSWORD: change-me-source
+      ICECAST_ADMIN_PASSWORD: change-me-admin
+      ICECAST_MAX_SOURCES: "5"   # one per output mount
+    ports: ["8000:8000"]
+    restart: unless-stopped
+  clidj:
+    image: clidj   # docker build -t clidj .. 
+    volumes:
+      - /mnt/nas/music:/music:ro   # read-only: clidj never writes to your music
+      - ./data:/data               # config, database, now-playing.json
+    ports: ["8005:8005"]           # voice-over (BUTT / phone app)
+    restart: unless-stopped
