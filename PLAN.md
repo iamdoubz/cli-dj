@@ -243,7 +243,7 @@ Runs as one external tool, a Python + Essentia container (pip wheels) that decod
 | cue_in / cue_out | Mixxx N60dB cue when imported; else first/last audible sample |
 | **Beat phase** | **Two local anchors per track, `intro_phase` and `outro_phase`**, fitted on kick-drum onsets in the first and last ~60 s of music. Computed for **every** track, including Mixxx imports |
 
-Why local phase anchors: measured against the audio's own onsets, a single constant grid is often 25–50 ms off at one end. Only 39 of 150 Mixxx grids were within 20 ms at both intro and outro, and Essentia's raw grids were worse. Mixxx rounds BPM to whole numbers, so its grids drift (a 127.7 BPM track gets 128, which drifts ~0.4 s over 3 minutes). Beatmatch only needs A's outro and B's intro to be right. **Validation: render real-track transitions and listen.**
+Why local phase anchors: measured against the audio's own onsets, a single constant grid is often 25–50 ms off at one end. Only 39 of 150 Mixxx grids were within 20 ms at both intro and outro, and Essentia's raw grids were worse. Mixxx snaps BPM to a round value when close (half your grids are whole numbers), so its grids drift. Beatmatch only needs A's outro and B's intro to be right. **Validation: render real-track transitions and listen.**
 
 Loudness target: configurable, default **−14 LUFS**. That's the level most streaming platforms use, so the stream won't sound quiet next to other stations. Every track is normalized to this target, and the limiter (ceiling −1 dBFS) catches any peaks that would go over.
 

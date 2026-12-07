@@ -126,14 +126,29 @@ each beat grid against onsets detected in the audio itself, in the first and las
 The judge reads −15 ms on a perfect grid (measured on synthetic tracks); the numbers above
 correct for it. On real music the judge is a rough instrument: spectral flux also fires on
 hi-hats and snares. But the conclusion holds either way: **a single constant grid per track,
-whether Mixxx's or ours, is often 25–50 ms off at one end.** Mixxx rounds BPM to whole numbers
-(`rounding=V4`), so a 127.7 BPM track gets a 128 BPM grid that drifts ~0.4 s over 3 minutes.
+whether Mixxx's or ours, is often 25–50 ms off at one end.** Mixxx snaps BPM to a round value when
+it's close (`rounding=V4`; 4,255 of your 8,723 grids are whole numbers), so a 127.9 BPM track
+gets a 128 BPM grid that drifts ~0.1 s over 3 minutes, and tempo drifts in live-played music.
 
 **Decision:** clidj stores BPM plus **two local phase anchors**, `intro_phase` and `outro_phase`.
 Each is fitted on that region's kick-drum onsets, for every track, including Mixxx imports. That
 costs only the two windows' worth of analysis. Beatmatch uses A's `outro_phase` and B's
 `intro_phase`. Next: implement it and **render real-track transitions for a listening test**,
 which is the only trustworthy judge.
+
+### Phase anchors (`anchors.py`)
+
+For each region (first/last 30 s of music), the script searches local BPM (±1 %) and phase on a
+kick-band (40–160 Hz) onset envelope, then least-squares fits the grid through the matched
+kick onsets. `python anchors.py --selftest`: on synthetic kicks at 127.7 BPM, searched from
+128, it lands within 0.001 BPM and 0.5 ms. It runs in **0.7 s per track**. Any constant bias
+of the kick detector cancels in a transition, because both decks use the same detector.
+
+On your 150 tracks, anchors and Mixxx's grid agree (±0.05 beat) in ~30 % of windows. There's a
+second peak at exactly half a beat (an off-beat lock by one of them, possibly offbeat bass in
+the kick band) and a broad floor. A third detector (spectral flux, `judge.py`) isn't a referee:
+it locks onto hi-hats. So `02-beatmatch/real.py` renders 8 real pairs where the two disagree,
+each on both grids, under blind X/Y labels, for a listening test. **Result: pending.**
 
 ## 04: Mixxx import
 
