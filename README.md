@@ -4,12 +4,16 @@ A headless DJ for internet radio: it plays your library to Icecast with crossfad
 normalization, a master EQ, a limiter and voice-over, controlled from the command line.
 Not a music player, not a Mixxx replacement, never writes to your music. See [PLAN.md](PLAN.md).
 
-Status: **Phase 1 (MVP)**. Beatmatching (Phase 3) and the TUI (Phase 4) come later.
+Status: **Phase 2** (MVP + analyzer). Beatmatching (Phase 3) and the TUI (Phase 4) come later.
 
 ## Run
 
 - Docker: `docker build -t clidj .`, then [deploy/compose.yaml](deploy/compose.yaml).
-- Ubuntu: [deploy/clidj.service](deploy/clidj.service).
+- Ubuntu: [deploy/clidj.service](deploy/clidj.service) and [deploy/clidj-analyzer.service](deploy/clidj-analyzer.service).
+
+The **analyzer** ([analyzer/](analyzer/)) is a separate worker (Python + Essentia + ffmpeg) that fills in
+BPM, key, loudness, silence cues and beat anchors for every track that lacks them, writing into
+clidj's database. It never overwrites values imported from Mixxx. Progress: `clidj analyze.status`.
 
 Config: [clidj.example.toml](clidj.example.toml). The daemon generates and supervises the
 Liquidsoap script from it.

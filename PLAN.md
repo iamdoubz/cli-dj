@@ -344,7 +344,7 @@ The daemon generates the `.liq` script from this file. Users never edit Liquidso
 - Now-playing JSON, history
 - Docker image + systemd unit
 
-**Phase 2:** local analyzer worker (incl. phase anchors)
+**Phase 2: local analyzer worker.** Built: [analyzer/clidj_analyzer.py](analyzer/clidj_analyzer.py), a separate worker (container or systemd unit) that writes into clidj.db and fills only empty values, so Mixxx imports stay intact (they get just the beat anchors). Loudness comes from ffmpeg's EBU R128 filter in the same decode pass: within ±0.03 LU of Mixxx on 30 of your tracks. Priority: tracks without loudness first. `analyze.status`, `analyze.redo <id>|all`. Anchors are stored as `intro_bpm/intro_beat`, `outro_bpm/outro_beat`. Not done: analyzing upcoming queue tracks first (the worker doesn't know the queue).
 
 **Phase 3:** beatmatch ramp + keylock on the deck engine, bass swap
 

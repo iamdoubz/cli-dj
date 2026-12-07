@@ -83,7 +83,8 @@ func (d *Daemon) scanFolder(root string) (*ScanResult, error) {
 		case size != info.Size() || mtime != info.ModTime().Unix():
 			t := readTags(p) // changed file: re-read tags, drop analysis made from the old audio
 			_, err = tx.Exec(`UPDATE tracks SET size=?, mtime=?, missing=0, title=?, artist=?, album=?, genre=?, duration=NULL,
-				bpm=NULL, intro_phase=NULL, outro_phase=NULL, key=NULL, lufs=NULL, cue_in=NULL, cue_out=NULL, analysis_src=NULL WHERE id=?`,
+				bpm=NULL, key=NULL, lufs=NULL, cue_in=NULL, cue_out=NULL, intro_bpm=NULL, intro_beat=NULL, outro_bpm=NULL,
+				outro_beat=NULL, analysis_src=NULL, analyzed=NULL WHERE id=?`,
 				info.Size(), info.ModTime().Unix(), t[0], t[1], t[2], t[3], id)
 			r.Changed++
 		case missing != 0:

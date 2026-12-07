@@ -30,6 +30,7 @@ const usage = `usage: clidj [--config file] [--socket path] <command> [args] [ke
   import.mixxx <mixxxdb.sqlite> [map=/mixxx/prefix=/clidj/prefix]
   eq.set low=<dB> mid=<dB> high=<dB> | voice.duck <0..1>
   stream.start | stream.stop
+  analyze.status | analyze.redo <id>... | all      (analysis runs in the clidj-analyzer worker)
 `
 
 func main() {

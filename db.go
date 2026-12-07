@@ -14,8 +14,10 @@ CREATE TABLE IF NOT EXISTS tracks(
   id INTEGER PRIMARY KEY, folder_id INTEGER NOT NULL, relpath TEXT NOT NULL,
   size INTEGER, mtime INTEGER, missing INTEGER NOT NULL DEFAULT 0,
   title TEXT, artist TEXT, album TEXT, genre TEXT, duration REAL,
-  bpm REAL, intro_phase REAL, outro_phase REAL, key TEXT, lufs REAL, cue_in REAL, cue_out REAL,
-  analysis_src TEXT,
+  bpm REAL, key TEXT, lufs REAL, cue_in REAL, cue_out REAL,
+  intro_bpm REAL, intro_beat REAL, outro_bpm REAL, outro_beat REAL,  -- local beat anchors (PLAN.md section 12)
+  analysis_src TEXT,  -- mixxx | local
+  analyzed INTEGER,   -- analyzer version that last processed the track (analyzer/clidj_analyzer.py)
   UNIQUE(folder_id, relpath));
 CREATE VIRTUAL TABLE IF NOT EXISTS tracks_fts USING fts5(title, artist, album, content='tracks', content_rowid='id');
 CREATE TRIGGER IF NOT EXISTS tracks_ai AFTER INSERT ON tracks BEGIN

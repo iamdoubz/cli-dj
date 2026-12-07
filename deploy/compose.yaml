@@ -16,3 +16,10 @@ services:
       - ./data:/data               # config, database, now-playing.json
     ports: ["8005:8005"]           # voice-over (BUTT / phone app)
     restart: unless-stopped
+  analyzer:   # BPM, key, loudness, cues and beat anchors for tracks Mixxx didn't cover
+    image: clidj-analyzer   # docker build -t clidj-analyzer ../analyzer
+    volumes:
+      - /mnt/nas/music:/music:ro   # same paths as clidj sees
+      - ./data:/data
+    cpus: 1                        # one core at most, so streaming always has room
+    restart: unless-stopped

@@ -1,0 +1,27 @@
+# Ubuntu: the analyzer worker (needs ffmpeg and a Python venv with Essentia):
+#   sudo apt install ffmpeg python3-venv
+#   sudo python3 -m venv /opt/clidj-analyzer && sudo /opt/clidj-analyzer/bin/pip install essentia numpy
+#   sudo cp analyzer/clidj_analyzer.py /opt/clidj-analyzer/
+#   sudo cp deploy/clidj-analyzer.service /etc/systemd/system/ && sudo systemctl enable --now clidj-analyzer
+# Progress: clidj analyze.status
+[Unit]
+Description=clidj analyzer (BPM, key, loudness, beat anchors)
+After=clidj.service
+
+[Service]
+User=clidj
+Group=clidj
+ExecStart=/opt/clidj-analyzer/bin/python -u /opt/clidj-analyzer/clidj_analyzer.py /var/lib/clidj/clidj.db
+Restart=on-failure
+RestartSec=30
+Nice=10
+IOSchedulingClass=idle
+CPUQuota=100%
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/var/lib/clidj
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -70,6 +70,8 @@ var commands = map[string]func(d *Daemon, r Req) (any, error){
 	"stream.start":        func(d *Daemon, r Req) (any, error) { return d.liq("clidj.stream start") },
 	"stream.stop":         func(d *Daemon, r Req) (any, error) { return d.liq("clidj.stream stop") },
 	"history":             (*Daemon).cmdHistory,
+	"analyze.status":      (*Daemon).cmdAnalyzeStatus,
+	"analyze.redo":        (*Daemon).cmdAnalyzeRedo,
 }
 
 func (d *Daemon) serve(sock string) error {
@@ -582,6 +584,43 @@ func (d *Daemon) cmdDuck(r Req) (any, error) {
 	d.cfg.Voice.Duck = f
 	d.setState("duck", arg(r, 0))
 	return d.liq("clidj.duck " + arg(r, 0))
+}
+
+// ---- analysis (done by the separate analyzer worker, analyzer/clidj_analyzer.py) ----
+
+func (d *Daemon) cmdAnalyzeStatus(Req) (any, error) {
+	var total, done, bpm, key, lufs, anchors int
+	err := d.db.QueryRow(`SELECT count(*), count(analyzed), count(bpm), count(key), count(lufs), count(intro_beat)
+		FROM tracks WHERE missing = 0`).Scan(&total, &done, &bpm, &key, &lufs, &anchors)
+	return map[string]int{"tracks": total, "analyzed": done, "pending": total - done,
+		"with_bpm": bpm, "with_key": key, "with_loudness": lufs, "with_beat_anchors": anchors}, err
+}
+
+// analyze.redo <id>... | all: forget local analysis so the worker redoes it. Mixxx values are kept.
+func (d *Daemon) cmdAnalyzeRedo(r Req) (any, error) {
+	const local = `UPDATE tracks SET analyzed = NULL, intro_bpm = NULL, intro_beat = NULL, outro_bpm = NULL, outro_beat = NULL,
+		bpm = CASE WHEN analysis_src = 'local' THEN NULL ELSE bpm END, key = CASE WHEN analysis_src = 'local' THEN NULL ELSE key END,
+		lufs = CASE WHEN analysis_src = 'local' THEN NULL ELSE lufs END, cue_in = CASE WHEN analysis_src = 'local' THEN NULL ELSE cue_in END,
+		cue_out = CASE WHEN analysis_src = 'local' THEN NULL ELSE cue_out END,
+		analysis_src = CASE WHEN analysis_src = 'local' THEN NULL ELSE analysis_src END`
+	if arg(r, 0) == "all" {
+		res, err := d.db.Exec(local)
+		if err != nil {
+			return nil, err
+		}
+		n, _ := res.RowsAffected()
+		return n, nil
+	}
+	redo, err := ids(r.Args)
+	if err != nil || len(redo) == 0 {
+		return nil, errors.Join(err, errors.New("analyze.redo <id>... | all"))
+	}
+	for _, id := range redo {
+		if _, err := d.db.Exec(local+` WHERE id = ?`, id); err != nil {
+			return nil, err
+		}
+	}
+	return len(redo), nil
 }
 
 func (d *Daemon) cmdHistory(r Req) (any, error) {
