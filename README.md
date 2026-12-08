@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/imgs/cli-dj-banner.svg" alt="A radio turntable spinning with eq bands bouncing up and down to the rhythm of the beat">
+</p>
+
 # clidj
 
 A headless DJ for internet radio: it plays your library to Icecast with beatmatched or crossfaded
