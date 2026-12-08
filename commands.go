@@ -302,8 +302,8 @@ func (d *Daemon) queueEdit(r Req, op string) (any, error) {
 
 func (d *Daemon) cmdQueueList(Req) (any, error) {
 	d.mu.Lock()
-	q := append([]int64(nil), d.p.Queue...)
-	if d.p.Ctx.Kind != "" { // also show the next few from the context
+	q, kind := append([]int64(nil), d.p.Queue...), d.p.Ctx.Kind
+	if kind != "" { // also show the next few from the context
 		for i := d.p.Ctx.Pos; i < len(d.p.ids) && i < d.p.Ctx.Pos+10; i++ {
 			q = append(q, -d.p.ids[i])
 		}
@@ -311,9 +311,9 @@ func (d *Daemon) cmdQueueList(Req) (any, error) {
 	d.mu.Unlock()
 	var out []string
 	for i, id := range q {
-		from := "queue"
+		from := "queued" // added by you; the rest come from what's playing: library, playlist or folder
 		if id < 0 {
-			id, from = -id, "context"
+			id, from = -id, kind
 		}
 		if t, err := d.track(id); err == nil {
 			out = append(out, fmt.Sprintf("%d. [%s] %d: %s - %s", i+1, from, id, t.Artist, t.Title))

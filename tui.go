@@ -120,7 +120,7 @@ func (m *tui) fetchList(mode, cmd string, args ...string) tea.Cmd {
 	}
 }
 
-// rowID pulls the track id out of a list row ("1. [queue] 42: ..." or "42: ...").
+// rowID pulls the track id out of a list row ("1. [queued] 42: ..." or "42: ...").
 func rowID(row string) string {
 	if i := strings.Index(row, "] "); i >= 0 {
 		row = row[i+2:]
@@ -297,7 +297,7 @@ func (m *tui) key(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			return m, m.send("playlist.add", m.pl, rowID(sel))
 		}
 	case "x", "delete":
-		if m.mode == "main" && strings.Contains(sel, "[queue]") {
+		if m.mode == "main" && strings.Contains(sel, "[queued]") {
 			pos, _, _ := strings.Cut(sel, ".")
 			return m, m.send("queue.remove", pos)
 		}

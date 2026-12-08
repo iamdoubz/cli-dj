@@ -2,6 +2,7 @@ package main
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -58,5 +59,13 @@ func TestPlayerOrder(t *testing.T) {
 	}
 	if len(seen) != 3 {
 		t.Fatalf("shuffle must play every track once per lap, got %v", seen)
+	}
+
+	// Up next labels: your queue, then where the rest comes from.
+	d.p.Ctx = Ctx{Kind: "playlist", Name: "fb"}
+	d.p.ids, d.p.Ctx.Pos, d.p.Queue = []int64{3}, 0, []int64{1}
+	got, _ := d.cmdQueueList(Req{})
+	if l := got.([]string); len(l) != 2 || !strings.HasPrefix(l[0], "1. [queued] 1:") || !strings.HasPrefix(l[1], "2. [playlist] 3:") {
+		t.Fatalf("queue.list: %q", l)
 	}
 }
