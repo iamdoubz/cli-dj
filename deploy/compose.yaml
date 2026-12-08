@@ -30,6 +30,7 @@ services:
 
   analyzer:   # BPM, key, loudness, cues and beat anchors (needed for beatmatching)
     image: ${REGISTRY:-git.dou.bet/iamdoubz}/clidj-analyzer:${CLIDJ_TAG:-latest}
+    depends_on: [clidj]   # clidj creates the shared data volume with the right owner
     volumes:
       - ${MUSIC_DIR:-/mnt/Plex}:/music:ro   # same paths as clidj sees
       - data:/data
