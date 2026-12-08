@@ -28,7 +28,7 @@ const usage = `usage: clidj [--config file] [--socket path] <command> [args] [ke
   play.playlist <name> | play.folder <dir> | play.library    [shuffle=on]
   repeat off|one|all
   playlist.list | playlist.show <name> | playlist.create <name> | playlist.delete <name>
-  playlist.add <name> <id>... | playlist.remove <name> <pos>
+  playlist.add <name> <id>... | playlist.remove <name> <pos> | playlist.move <name> <from> <to>
   playlist.import-m3u <name> <file> | playlist.export-m3u <name> <file>
   library.search <words> | scan [folder]
   import.mixxx <mixxxdb.sqlite> [map=/mixxx/prefix=/clidj/prefix]

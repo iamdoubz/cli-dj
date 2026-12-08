@@ -25,8 +25,8 @@ Liquidsoap script from it.
 
 ## Use
 
-`clidj tui` opens the terminal UI: now playing, up next, search (enter = play next, a = queue),
-playlists, history, live EQ, on/off air, voice duck. Quitting it doesn't stop the stream.
+`clidj tui` opens the terminal UI: now playing, up next, L = play the whole library, search (enter = play next, a = queue),
+playlists (open, play, create, + adds from search, K/J reorder, x remove), history, live EQ, on/off air, voice duck. Quitting it doesn't stop the stream.
 
 ```
 clidj scan                                   # first scan of the folders in the config

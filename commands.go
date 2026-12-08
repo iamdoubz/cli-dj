@@ -12,6 +12,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -61,6 +62,7 @@ var commands = map[string]func(d *Daemon, r Req) (any, error){
 	"playlist.delete":     (*Daemon).cmdPlaylistDelete,
 	"playlist.add":        (*Daemon).cmdPlaylistAdd,
 	"playlist.remove":     (*Daemon).cmdPlaylistRemove,
+	"playlist.move":       (*Daemon).cmdPlaylistMove,
 	"playlist.import-m3u": (*Daemon).cmdImportM3U,
 	"playlist.export-m3u": (*Daemon).cmdExportM3U,
 	"library.search":      (*Daemon).cmdSearch,
@@ -240,6 +242,9 @@ func (d *Daemon) cmdStatus(Req) (any, error) {
 	if out, err := d.liq("clidj.status"); err == nil {
 		s["stream"] = out
 	}
+	var lib int
+	d.db.QueryRow(`SELECT count(*) FROM tracks WHERE missing = 0`).Scan(&lib)
+	s["library"] = lib
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	s["repeat"], s["queue"], s["context"] = d.p.Repeat, len(d.p.Queue), d.p.Ctx.Kind
@@ -461,6 +466,56 @@ func (d *Daemon) cmdPlaylistRemove(r Req) (any, error) {
 	tx.Exec(`UPDATE playlist_tracks SET pos = -(pos - 1) WHERE playlist_id = ? AND pos > ?`, pid, pos) // two steps: keep (id, pos) unique
 	tx.Exec(`UPDATE playlist_tracks SET pos = -pos WHERE playlist_id = ? AND pos < 0`, pid)
 	return "removed", tx.Commit()
+}
+
+// playlist.move <name> <from> <to>: positions as playlist.show prints them. Renumbers the playlist 1..n.
+func (d *Daemon) cmdPlaylistMove(r Req) (any, error) {
+	pid, err := d.playlistID(arg(r, 0))
+	if err != nil {
+		return nil, err
+	}
+	from, e1 := strconv.Atoi(arg(r, 1))
+	to, e2 := strconv.Atoi(arg(r, 2))
+	if e1 != nil || e2 != nil {
+		return nil, errors.New("playlist.move <name> <from position> <to position>")
+	}
+	tx, err := d.db.Begin()
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	rows, err := tx.Query(`SELECT pos, track_id FROM playlist_tracks WHERE playlist_id = ? ORDER BY pos`, pid)
+	if err != nil {
+		return nil, err
+	}
+	var ids []int64
+	fi, ti := -1, -1
+	for rows.Next() {
+		var pos, id int64
+		rows.Scan(&pos, &id)
+		if pos == int64(from) {
+			fi = len(ids)
+		}
+		if pos == int64(to) {
+			ti = len(ids)
+		}
+		ids = append(ids, id)
+	}
+	rows.Close()
+	if fi < 0 || ti < 0 {
+		return nil, fmt.Errorf("no position %d or %d in %q", from, to, arg(r, 0))
+	}
+	id := ids[fi]
+	ids = slices.Insert(slices.Delete(ids, fi, fi+1), ti, id)
+	if _, err := tx.Exec(`DELETE FROM playlist_tracks WHERE playlist_id = ?`, pid); err != nil {
+		return nil, err
+	}
+	for i, id := range ids {
+		if _, err := tx.Exec(`INSERT INTO playlist_tracks(playlist_id, pos, track_id) VALUES (?,?,?)`, pid, i+1, id); err != nil {
+			return nil, err
+		}
+	}
+	return "moved", tx.Commit()
 }
 
 // import-m3u <name> <file>: entries are absolute paths, or relative to the M3U's folder.

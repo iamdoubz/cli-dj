@@ -27,18 +27,19 @@ type tuiStatus struct {
 		Artist, Title, Album string
 		Position, Duration   float64
 	}
-	Next, Stream, Repeat, Context string
-	Queue                         int
-	EQ                            []float64
-	Duck                          float64
+	Next, Stream, Repeat, Context, Scan string
+	Queue, Library                      int
+	EQ                                  []float64
+	Duck                                float64
 }
 
 type tui struct {
 	sock    string
 	st      tuiStatus
 	queue   []string
-	mode    string // main | search | playlists | history | eq | help
-	typing  bool   // typing a search query
+	mode    string // main | search | playlists | playlist | history | eq | help
+	typing  bool   // typing a search query, or a new playlist's name in playlists mode
+	pl      string // the playlist last opened: shown in playlist mode, target of + in search
 	input   string
 	list    []string // rows of the current list (queue in main mode)
 	cur     int
@@ -125,6 +126,9 @@ func rowID(row string) string {
 		row = row[i+2:]
 	}
 	id, _, _ := strings.Cut(row, ":")
+	if i := strings.LastIndex(id, ". "); i >= 0 { // playlist row "3. 42: ..."
+		id = id[i+2:]
+	}
 	return strings.TrimSpace(id)
 }
 
@@ -150,8 +154,9 @@ func (m *tui) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.err != nil {
 			m.flash = red + msg.err.Error() + reset
 		} else if m.mode == msg.mode {
-			m.list, m.cur = msg.list, 0
-			if len(m.list) == 0 {
+			m.list = msg.list // keys that switch lists reset cur; a refresh keeps it
+			m.cur = min(m.cur, max(0, len(m.list)-1))
+			if len(m.list) == 0 && m.mode != "playlist" {
 				m.flash = "nothing found"
 			}
 		}
@@ -173,6 +178,9 @@ func (m *tui) key(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		switch key {
 		case "enter":
 			m.typing = false
+			if m.mode == "playlists" {
+				return m, tea.Sequence(m.send("playlist.create", m.input), m.fetchList("playlists", "playlist.list"))
+			}
 			return m, m.fetchList("search", "library.search", m.input)
 		case "esc":
 			m.typing = false
@@ -209,6 +217,9 @@ func (m *tui) key(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			m.band = (m.band + map[string]int{"left": 2, "right": 1}[key]) % 3
 		}
 	case "esc":
+		if m.mode == "playlist" {
+			return m.key(tea.KeyPressMsg{Code: 'p', Text: "p"})
+		}
 		m.mode, m.list, m.cur, m.flash = "main", m.queue, 0, ""
 	case "?":
 		m.mode = "help"
@@ -236,6 +247,8 @@ func (m *tui) key(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		d := map[string]float64{"[": -0.05, "]": 0.05}[key]
 		v := min(1, max(0, m.st.Duck+d))
 		return m, m.send("voice.duck", fmt.Sprintf("%.2f", v))
+	case "L":
+		return m, m.send2(Req{Cmd: "play.library", Opts: map[string]string{"shuffle": "on"}})
 	case "S":
 		m.shuffle = !m.shuffle
 		m.flash = fmt.Sprintf("play playlists with shuffle: %v", m.shuffle)
@@ -245,26 +258,62 @@ func (m *tui) key(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			if id := rowID(sel); id != "" {
 				return m, m.send("next.set", id)
 			}
-		case "playlists":
-			name := sel
-			if i := strings.LastIndex(sel, " ("); i > 0 {
-				name = sel[:i]
+		case "playlist":
+			if id := rowID(sel); id != "" {
+				return m, m.send("next.set", id)
 			}
+		case "playlists":
+			if sel != "" {
+				m.mode, m.pl, m.list, m.cur = "playlist", playlistName(sel), nil, 0
+				return m, m.fetchList("playlist", "playlist.show", m.pl)
+			}
+		}
+	case "P":
+		name := m.pl
+		if m.mode == "playlists" {
+			name = playlistName(sel)
+		}
+		if (m.mode == "playlists" || m.mode == "playlist") && name != "" {
 			r := Req{Cmd: "play.playlist", Args: []string{name}}
 			if m.shuffle {
 				r.Opts = map[string]string{"shuffle": "on"}
 			}
 			return m, m.send2(r)
 		}
+	case "n":
+		if m.mode == "playlists" {
+			m.typing, m.input = true, ""
+		}
 	case "a":
 		if m.mode == "search" && rowID(sel) != "" {
 			return m, m.send("queue.add", rowID(sel))
+		}
+	case "+":
+		if m.mode == "search" && rowID(sel) != "" {
+			if m.pl == "" {
+				m.flash = "open a playlist first (p, then enter): + adds to the playlist you opened last"
+				return m, nil
+			}
+			return m, m.send("playlist.add", m.pl, rowID(sel))
 		}
 	case "x", "delete":
 		if m.mode == "main" && strings.Contains(sel, "[queue]") {
 			pos, _, _ := strings.Cut(sel, ".")
 			return m, m.send("queue.remove", pos)
 		}
+		if m.mode == "playlist" && sel != "" {
+			pos, _, _ := strings.Cut(sel, ".")
+			return m, tea.Sequence(m.send("playlist.remove", m.pl, pos), m.fetchList("playlist", "playlist.show", m.pl))
+		}
+	case "K", "shift+up", "J", "shift+down":
+		to := m.cur + map[bool]int{true: -1, false: 1}[key == "K" || key == "shift+up"]
+		if m.mode != "playlist" || to < 0 || to >= len(m.list) {
+			return m, nil
+		}
+		from, _, _ := strings.Cut(sel, ".")
+		dest, _, _ := strings.Cut(m.list[to], ".")
+		m.cur = to
+		return m, tea.Sequence(m.send("playlist.move", m.pl, from, dest), m.fetchList("playlist", "playlist.show", m.pl))
 	case "0":
 		if m.mode == "eq" {
 			eq := append([]float64{0, 0, 0}, m.st.EQ...)[len(m.st.EQ):]
@@ -273,6 +322,14 @@ func (m *tui) key(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 	}
 	return m, nil
+}
+
+// playlistName strips the track count from a playlists row: "Friday Mix (12)" -> "Friday Mix".
+func playlistName(row string) string {
+	if i := strings.LastIndex(row, " ("); i > 0 {
+		return row[:i]
+	}
+	return row
 }
 
 func eqReq(eq []float64) Req {
@@ -303,6 +360,9 @@ func (m *tui) View() tea.View {
 	line(bold + "clidj" + reset + "  " + onAir + "  " + dim + m.st.Stream + reset)
 	if m.err != "" {
 		line(red + m.err + reset)
+	}
+	if strings.HasPrefix(m.st.Scan, "scanning") {
+		line(dim + m.st.Scan + reset)
 	}
 	line("")
 	if p := m.st.Playing; p != nil {
@@ -341,14 +401,14 @@ func (m *tui) View() tea.View {
 	line(dim + fmt.Sprintf("  repeat %s · %s · ", m.st.Repeat, ctx) + reset + "EQ " + eq + dim + fmt.Sprintf("· duck %.2f", m.st.Duck) + reset)
 	line("")
 
-	title := map[string]string{"main": "Up next", "eq": "Up next", "search": "Search", "playlists": "Playlists", "history": "History (7 days)", "help": "Keys"}[m.mode]
+	title := map[string]string{"main": "Up next", "eq": "Up next", "search": "Search", "playlists": "Playlists", "playlist": "Playlist: " + m.pl, "history": "History (7 days)", "help": "Keys"}[m.mode]
 	line(bold + "── " + title + " " + strings.Repeat("─", max(0, w-len(title)-5)) + reset)
-	if m.mode == "search" {
+	if m.mode == "search" || m.typing {
 		cursor := ""
 		if m.typing {
 			cursor = "▏"
 		}
-		line("  search: " + m.input + cursor)
+		line(map[bool]string{true: "  search: ", false: "  new playlist name: "}[m.mode == "search"] + m.input + cursor)
 	}
 	rows := max(3, m.h-14)
 	if m.mode == "help" {
@@ -364,7 +424,16 @@ func (m *tui) View() tea.View {
 				line("  " + m.list[i])
 			}
 		}
-		if len(m.list) == 0 && m.mode != "search" {
+		switch {
+		case len(m.list) > 0 || m.mode == "search":
+		case m.mode == "main" || m.mode == "eq":
+			line(dim + fmt.Sprintf("  nothing queued · library: %d tracks", m.st.Library) + reset)
+			if m.st.Library == 0 {
+				line("  the library is empty: is the first scan still running? (see the line above / clidj status)")
+			} else {
+				line("  L play the whole library (shuffled) · / search · p playlists")
+			}
+		default:
 			line(dim + "  (empty)" + reset)
 		}
 	}
@@ -403,10 +472,11 @@ func fit(s string, w int) string {
 }
 
 var footer = map[string]string{
-	"main":      "s skip · enter play next · x remove · / search · p playlists · h history · e EQ · r repeat · t on/off air · [ ] duck · ? help · q quit",
+	"main":      "s skip · enter play next · x remove · L play library · / search · p playlists · h history · e EQ · r repeat · t on/off air · [ ] duck · ? help · q quit",
 	"eq":        "←→ band · ↑↓ ±1 dB · 0 reset band · esc done",
-	"search":    "type, enter to search · ↑↓ select · enter play next · a add to queue · / new search · esc back",
-	"playlists": "enter play playlist · S toggle shuffle · esc back",
+	"search":    "type, enter to search · ↑↓ select · enter play next · a add to queue · + add to playlist · / new search · esc back",
+	"playlists": "enter open · P play · S toggle shuffle · n new playlist · esc back",
+	"playlist":  "enter play track next · P play playlist · K/J or shift+↑↓ move · x remove · / then + adds tracks · esc back",
 	"history":   "esc back",
 	"help":      "esc back",
 }
@@ -414,8 +484,11 @@ var footer = map[string]string{
 const helpText = `s        skip to the next track (crossfade)
 enter    play the selected track next
 x        remove the selected track from the queue
-/        search the library; then a = add to queue, enter = play next
-p        playlists; enter plays one (S toggles shuffle)
+L        play the whole library, shuffled
+/        search the library; then a = add to queue, enter = play next,
+         + = add to the playlist you opened last
+p        playlists: enter opens one, P plays it (S toggles shuffle), n makes a new one
+         in a playlist: K/J (or shift+up/down) move a track, x removes it, P plays it
 h        what played in the last 7 days
 e        master EQ: left/right picks a band, up/down changes it by 1 dB
 r        repeat: off -> all -> one
