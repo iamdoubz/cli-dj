@@ -12,7 +12,9 @@ Status: **Phases 1–4** (MVP, analyzer, beatmatch, TUI).
 - Docker / Portainer: [deploy/compose.yaml](deploy/compose.yaml) (Icecast + clidj + analyzer, pulls the
   released images, music bind-mounted from the host, config inside the stack). Set the variables from
   [deploy/stack.env.example](deploy/stack.env.example) as the stack's environment variables.
-- Ubuntu: [deploy/clidj.service](deploy/clidj.service) and [deploy/clidj-analyzer.service](deploy/clidj-analyzer.service).
+- Linux (and Windows via WSL2): [docs/install.md](docs/install.md), build from source and install as systemd services.
+
+Guides live in [docs/](docs/).
 
 The **analyzer** ([analyzer/](analyzer/)) is a separate worker (Python + Essentia + ffmpeg) that fills in
 BPM, key, loudness, silence cues and beat anchors for every track that lacks them, writing into

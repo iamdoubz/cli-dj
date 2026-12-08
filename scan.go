@@ -202,7 +202,7 @@ func (d *Daemon) scanSchedule() {
 			for {
 				d.scanMu.Lock()
 				if _, err := d.scanFolder(f.Path); err != nil {
-					log.Print(err)
+					log.Printf("scan %s: %v", f.Path, err)
 				}
 				d.scanMu.Unlock()
 				if f.Scan != "interval" {
