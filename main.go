@@ -15,10 +15,13 @@ import (
 	"time"
 )
 
+var version = "dev" // set at build time: -ldflags "-X main.version=v0.0.1"
+
 const usage = `usage: clidj [--config file] [--socket path] <command> [args] [key=value ...]
 
   daemon                          run the service (reads --config)
   tui                             interactive terminal UI
+  version
   status | skip | history [since=2026-12-01]
   next.set <id>                   play this track next ("change the song")
   queue.add <id>... | queue.remove <pos> | queue.clear | queue.list
@@ -44,6 +47,8 @@ func main() {
 	switch {
 	case len(args) == 0 || args[0] == "help":
 		flag.Usage()
+	case args[0] == "version":
+		fmt.Println(version)
 	case args[0] == "tui":
 		if err := runTUI(*sock); err != nil {
 			log.Fatal(err)

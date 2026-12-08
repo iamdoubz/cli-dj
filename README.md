@@ -43,3 +43,16 @@ password from `[voice]`), not at Icecast. The music ducks while you talk.
 ## License
 
 AGPL-3.0-or-later.
+
+## Releases
+
+Publishing a release in Gitea runs [.gitea/workflows/docker.yaml](.gitea/workflows/docker.yaml), which builds
+`clidj` and `clidj-analyzer` and pushes them to this Gitea's container registry, e.g.
+`git.dou.bet/iamdoubz/clidj`:
+
+- release `v0.0.1` → `:0.0.1` and `:latest`
+- pre-release → `:<version>` and `:dev`
+
+One-time setup: a repository secret `REGISTRY_TOKEN` holding a personal access token with package
+write access, and a runner that has the docker CLI and a docker socket. `clidj version` prints the
+release tag the binary was built from.
