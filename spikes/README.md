@@ -159,8 +159,8 @@ Your library (Mixxx schema 39): 11,695 tracks (2,506 missing on disk); 7,188 pre
 `BeatGrid-2.0` grids from qm-tempotracker, and all decode and match `library.bpm`. Watch out: a
 first beat before 0 is stored as a sign-extended 64-bit varint. Imported data:
 
-- **Paths:** `/home/dwdoubet/Music/Shares/NasPlex/` → `\\192.168.1.40\Plex\Music\` (60/60 sampled
-  files found). 241 tracks live in a local `~/Music/Plex/` folder that isn't on the NAS.
+- **Paths:** `/home/user/Music/Shares/Nas/` → `\\192.168.1.1\Nas\Music\` (60/60 sampled
+  files found). 241 tracks live in a local `~/Music/Local/` folder that isn't on the NAS.
 - **Cues** (positions in samples, i.e. frames × channels): type 6 intro, 7 outro, 8 = N60dB sound
   (first and last audible point; that is clidj's cue_in/cue_out). 8,721 tracks have all three.
 - **ReplayGain** ratio → LUFS (matches Essentia, see above). **Key** text (`F#m`, `Eb`).
