@@ -50,6 +50,9 @@ AGPL-3.0-or-later.
 
 ## Releases
 
+What changed in each version: [CHANGELOG.md](CHANGELOG.md). Move the Unreleased entries under the new
+version when you tag a release.
+
 Publishing a release in Gitea runs [.gitea/workflows/docker.yaml](.gitea/workflows/docker.yaml), which builds
 `clidj` and `clidj-analyzer` and pushes them to this Gitea's container registry, e.g.
 `git.dou.bet/iamdoubz/clidj`:

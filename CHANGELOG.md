@@ -1,0 +1,58 @@
+# Changelog
+
+All notable changes to clidj. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
+versions follow [Semantic Versioning](https://semver.org/) (pre-1.0: anything may change).
+
+## [Unreleased]
+
+## [0.0.3] - 2026-12-08
+
+### Added
+- TUI playlist editing. In playlists (`p`): Enter opens a playlist, `P` plays it, `n` creates one.
+  Inside a playlist: `K`/`J` (or Shift+↑/↓) move a track, `x` removes it. In search, `+` adds the track
+  to the playlist you opened last.
+- `clidj playlist.move <name> <from> <to>`.
+- TUI: `L` plays the whole library, shuffled. The empty "Up next" screen shows the library size and
+  how to start playing, and the header shows scan progress.
+- `clidj status` reports `library` (number of tracks).
+
+### Changed
+- TUI: Enter on a playlist now opens it instead of playing it (use `P`). Esc inside a playlist goes
+  back to the playlists list.
+
+## [0.0.2] - 2026-12-08
+
+### Added
+- Scan progress: `clidj status` shows the running scan (files so far, rough percentage from the
+  previous scan) or the last one; `clidj scan` prints progress while it runs.
+- Install guide for Linux and Windows (WSL2 / Docker Desktop): [docs/install.md](docs/install.md).
+- Portainer-ready stack in `deploy/compose.yaml`: pulls the released images, config inside the stack,
+  music bind-mounted from the host (`MUSIC_DIR`), variables in `deploy/stack.env.example`.
+
+### Fixed
+- Scans stopped with `database is locked (517)` when the analyzer saved a track during the scan.
+- The shared data volume could be created owned by root (analyzer started first), so clidj failed
+  with `unable to open database file (14)`.
+- Scheduled scan errors in the log now name the folder.
+
+## [0.0.1] - 2026-12-07
+
+First pre-release.
+
+### Added
+- Daemon, CLI and two-deck Liquidsoap engine streaming to Icecast (mp3, aac, opus): library,
+  folder and playlist playback with shuffle and repeat, queue, crossfades, loudness normalization,
+  master EQ, limiter, voice-over with ducking, now-playing file.
+- Library scanner for local and NAS folders, Mixxx import (BPM, key, loudness, cues, playlists,
+  history), M3U import and export.
+- Analyzer worker (Python + Essentia): BPM, key, loudness, silence cues and beat anchors.
+- Beatmatched transitions: tempo ramp with keylock and bass swap, falling back to a crossfade
+  for tracks without beat anchors.
+- Terminal UI (`clidj tui`).
+- Docker images built and pushed by a Gitea workflow on release: releases get `:latest`,
+  pre-releases get `:dev`.
+
+[Unreleased]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.3...main
+[0.0.3]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.2...v0.0.3
+[0.0.2]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.1...v0.0.2
+[0.0.1]: https://git.dou.bet/iamdoubz/cli-dj/releases/tag/v0.0.1
