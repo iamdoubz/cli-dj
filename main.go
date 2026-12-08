@@ -18,6 +18,7 @@ import (
 const usage = `usage: clidj [--config file] [--socket path] <command> [args] [key=value ...]
 
   daemon                          run the service (reads --config)
+  tui                             interactive terminal UI
   status | skip | history [since=2026-12-01]
   next.set <id>                   play this track next ("change the song")
   queue.add <id>... | queue.remove <pos> | queue.clear | queue.list
@@ -43,6 +44,10 @@ func main() {
 	switch {
 	case len(args) == 0 || args[0] == "help":
 		flag.Usage()
+	case args[0] == "tui":
+		if err := runTUI(*sock); err != nil {
+			log.Fatal(err)
+		}
 	case args[0] == "daemon":
 		log.SetFlags(log.LstdFlags)
 		cfg, err := loadConfig(*cfgPath)
@@ -94,20 +99,11 @@ func runDaemon(cfg *Config) error {
 
 func dirOf(p string) string { return p[:max(0, strings.LastIndexAny(p, `/\`))] }
 
-// client sends one command and prints the result: strings and lists plainly, anything else as JSON.
-func client(sock string, args []string) int {
-	r := Req{Cmd: args[0], Opts: map[string]string{}}
-	for _, a := range args[1:] {
-		if k, v, ok := strings.Cut(a, "="); ok && !strings.ContainsAny(k, `/\ `) && k != "" {
-			r.Opts[k] = v
-		} else {
-			r.Args = append(r.Args, a)
-		}
-	}
+// call sends one command to the daemon and returns its data.
+func call(sock string, r Req) (json.RawMessage, error) {
 	c, err := net.DialTimeout("unix", sock, 3*time.Second)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "clidj: daemon not reachable at %s: %v\n", sock, err)
-		return 1
+		return nil, fmt.Errorf("daemon not reachable at %s: %v", sock, err)
 	}
 	defer c.Close()
 	if slices.Contains([]string{"scan", "import.mixxx"}, r.Cmd) {
@@ -119,28 +115,42 @@ func client(sock string, args []string) int {
 	sc := bufio.NewScanner(c)
 	sc.Buffer(nil, 64<<20)
 	if !sc.Scan() {
-		fmt.Fprintln(os.Stderr, "clidj: no answer from daemon")
-		return 1
+		return nil, fmt.Errorf("no answer from daemon")
 	}
-	var resp struct {
-		OK    bool            `json:"ok"`
-		Data  json.RawMessage `json:"data"`
-		Error string          `json:"error"`
-	}
+	var resp Resp
+	var data json.RawMessage
+	resp.Data = &data
 	json.Unmarshal(sc.Bytes(), &resp)
 	if !resp.OK {
-		fmt.Fprintln(os.Stderr, "clidj:", resp.Error)
+		return nil, fmt.Errorf("%s", resp.Error)
+	}
+	return data, nil
+}
+
+// client sends one command and prints the result: strings and lists plainly, anything else as JSON.
+func client(sock string, args []string) int {
+	r := Req{Cmd: args[0], Opts: map[string]string{}}
+	for _, a := range args[1:] {
+		if k, v, ok := strings.Cut(a, "="); ok && !strings.ContainsAny(k, `/\ `) && k != "" {
+			r.Opts[k] = v
+		} else {
+			r.Args = append(r.Args, a)
+		}
+	}
+	data, err := call(sock, r)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "clidj:", err)
 		return 1
 	}
 	var s string
 	var list []string
 	switch {
-	case json.Unmarshal(resp.Data, &s) == nil:
+	case json.Unmarshal(data, &s) == nil:
 		fmt.Println(s)
-	case json.Unmarshal(resp.Data, &list) == nil:
+	case json.Unmarshal(data, &list) == nil:
 		fmt.Println(strings.Join(list, "\n"))
 	default:
-		fmt.Println(string(resp.Data))
+		fmt.Println(string(data))
 	}
 	return 0
 }

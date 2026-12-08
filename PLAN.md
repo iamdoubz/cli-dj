@@ -348,7 +348,7 @@ The daemon generates the `.liq` script from this file. Users never edit Liquidso
 
 **Phase 3:** beatmatch ramp + keylock on the deck engine, bass swap
 
-**Phase 4:** TUI (Bubble Tea): now playing, queue, search, playlists, EQ, stream status. It's just another socket client.
+**Phase 4: TUI.** Built: `clidj tui` ([tui.go](tui.go), Bubble Tea v2). Now playing with progress, up next (enter = play next, x = remove), search (enter = play next, a = add to queue), playlists (S = shuffle), 7-day history, live EQ (←→ band, ↑↓ dB), repeat, on/off air, voice duck. It polls `status` and `queue.list` once a second instead of a `subscribe` event stream: simpler, and cheap on a local socket. Tested with a model test and in a real pseudo-terminal against the Docker stack. Found and fixed on the way: Liquidsoap reports a not-yet-known duration as `inf`, which made the daemon's JSON reply fail silently.
 
 **Backlog:** HTTP POST transport, smart playlists, smart shuffle by BPM/key, Shoutcast, record stream to file, `watch` scan mode, Mixxx intro/outro transitions.
 

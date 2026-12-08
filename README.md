@@ -4,7 +4,7 @@ A headless DJ for internet radio: it plays your library to Icecast with crossfad
 normalization, a master EQ, a limiter and voice-over, controlled from the command line.
 Not a music player, not a Mixxx replacement, never writes to your music. See [PLAN.md](PLAN.md).
 
-Status: **Phase 2** (MVP + analyzer). Beatmatching (Phase 3) and the TUI (Phase 4) come later.
+Status: **Phases 1, 2 and 4** (MVP, analyzer, TUI). Beatmatching (Phase 3) comes next.
 
 ## Run
 
@@ -19,6 +19,9 @@ Config: [clidj.example.toml](clidj.example.toml). The daemon generates and super
 Liquidsoap script from it.
 
 ## Use
+
+`clidj tui` opens the terminal UI: now playing, up next, search (enter = play next, a = queue),
+playlists, history, live EQ, on/off air, voice duck. Quitting it doesn't stop the stream.
 
 ```
 clidj scan                                   # first scan of the folders in the config

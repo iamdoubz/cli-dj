@@ -104,7 +104,9 @@ func (d *Daemon) serve(sock string) error {
 				} else {
 					resp.OK, resp.Data = true, data
 				}
-				enc.Encode(resp)
+				if err := enc.Encode(resp); err != nil { // never leave the client without an answer
+					enc.Encode(Resp{Error: "bad reply: " + err.Error()})
+				}
 			}
 		}()
 	}
@@ -194,7 +196,7 @@ func (d *Daemon) cmdEvent(r Req) (any, error) {
 	}
 	dur, _ := strconv.ParseFloat(arg(r, 2), 64)
 	d.db.Exec(`INSERT INTO history(track_id, started_at) VALUES (?, ?)`, id, now)
-	if dur > 0 {
+	if dur > 0 && !math.IsInf(dur, 0) { // Liquidsoap says inf/nan while it doesn't know yet
 		d.db.Exec(`UPDATE tracks SET duration = ? WHERE id = ? AND duration IS NULL`, dur, id)
 	}
 	d.advance(id)
@@ -230,6 +232,8 @@ func (d *Daemon) cmdStatus(Req) (any, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	s["repeat"], s["queue"], s["context"] = d.p.Repeat, len(d.p.Queue), d.p.Ctx.Kind
+	s["eq"] = []float64{d.cfg.EQ.Low, d.cfg.EQ.Mid, d.cfg.EQ.High}
+	s["duck"] = d.cfg.Voice.Duck
 	if d.p.Ctx.Kind != "" {
 		s["context"] = fmt.Sprintf("%s %s (%d/%d, shuffle %v)", d.p.Ctx.Kind, d.p.Ctx.Name, d.p.Ctx.Pos, len(d.p.ids), d.p.Ctx.Shuffle)
 	}

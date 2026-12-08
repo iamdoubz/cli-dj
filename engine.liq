@@ -91,13 +91,17 @@ def engine() =
       p = pending()
       pending := no_plan
       a.g := lin_of_dB(p.gain)
+      announced := false # announced once it has started, so its duration is known
       load(a, p)
-      announce(a)
     end
   elsif a.started() and not a.s.is_ready() then # ended with nothing to fade into
     a.plan := no_plan
     a.started := false
   elsif a.started() then
+    if not announced() then
+      announced := true
+      announce(a)
+    end
     co = cue_out(a)
     left = co - a.s.elapsed()
     if pending().id != 0 and (skip_req() or (co > 0. and left <= xfade + pending().cue_in)) then
