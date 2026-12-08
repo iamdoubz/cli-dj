@@ -1,0 +1,54 @@
+# clidj config. Every key is optional except [[folders]], [icecast] password and [[outputs]].
+
+[daemon]
+socket = "/run/clidj/clidj.sock"
+db = "/data/clidj.db"                     # Ubuntu: /var/lib/clidj/clidj.db
+now_playing_file = "/data/now-playing.json"
+liquidsoap = "liquidsoap"
+
+[[folders]]
+path = "/music"                           # mounted read-only; clidj never writes to it
+scan = "interval"                         # startup | interval | manual  (use interval for NAS shares)
+interval = "6h"
+
+[playback]
+fallback = "stop"                         # playlist:<name> | track:<path> | stop (stream ends)
+crossfade_seconds = 6
+loudness_target = -14.0                   # LUFS
+beatmatch_beats = 32                      # tempo-ramp transition length in beats (keylock); 0 = crossfade only
+max_bpm_diff = 0.04                       # beatmatch only when tempos are within 4 % (half/double time counts)
+
+[eq]
+low = 0.0                                 # dB; change live with: clidj eq.set low=-2
+mid = 0.0
+high = 0.0
+limiter_ceiling = -1.0                    # dBFS
+
+[voice]                                   # point BUTT/phone app here: port 8005, mount "live", user "source"
+enabled = true
+mount = "live"
+port = 8005
+password = "change-me-voice"
+duck_level = 0.25                         # music level while you talk
+
+[icecast]
+host = "localhost"                        # same machine by default
+port = 8000
+password = "change-me-source"
+retries = 5
+name = "clidj"
+
+[[outputs]]
+mount = "stream.mp3"
+format = "mp3"                            # mp3 | aac | opus
+bitrate = 192
+
+[[outputs]]
+mount = "stream.aac"
+format = "aac"
+bitrate = 128
+
+[[outputs]]
+mount = "stream.opus"
+format = "opus"
+bitrate = 96

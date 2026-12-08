@@ -1,0 +1,5 @@
+# Personal library data: never commit
+spikes/04-mixxx/*.sqlite*
+__pycache__/
+build/
+*.exe

@@ -1,0 +1,28 @@
+# Ubuntu: install the Liquidsoap 2.4.x .deb from its GitHub releases, copy clidj to /usr/local/bin,
+#   sudo useradd -r -d /var/lib/clidj -s /usr/sbin/nologin clidj
+#   sudo cp clidj.example.toml /etc/clidj/clidj.toml   (set db = "/var/lib/clidj/clidj.db" etc.)
+#   sudo cp deploy/clidj.service /etc/systemd/system/ && sudo systemctl enable --now clidj
+# CLI: sudo -u clidj clidj status   (or add yourself to the clidj group: the socket is group-writable)
+[Unit]
+Description=clidj headless streaming DJ
+Wants=network-online.target
+After=network-online.target remote-fs.target
+
+[Service]
+User=clidj
+Group=clidj
+ExecStart=/usr/local/bin/clidj --config /etc/clidj/clidj.toml daemon
+Restart=on-failure
+RestartSec=5
+RuntimeDirectory=clidj
+RuntimeDirectoryMode=0750
+StateDirectory=clidj
+Nice=-5
+# Music stays read-only: the whole filesystem is read-only to clidj except its own state and socket dirs.
+ProtectSystem=strict
+ProtectHome=read-only
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

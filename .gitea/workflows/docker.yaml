@@ -1,0 +1,38 @@
+# Builds and pushes both images to this Gitea's container registry when a release is published.
+#   release      -> :<version> and :latest
+#   pre-release  -> :<version> and :dev
+# Needs a repository secret REGISTRY_TOKEN: a personal access token with package write access
+# (Gitea's built-in job token can't push packages). The runner needs the docker CLI and a docker socket.
+name: docker
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and push
+        env:
+          TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+          TAG: ${{ gitea.event.release.tag_name }}
+          PRERELEASE: ${{ gitea.event.release.prerelease }}
+          ACTOR: ${{ gitea.actor }}
+          OWNER: ${{ gitea.repository_owner }}
+          SERVER: ${{ gitea.server_url }}
+        run: |
+          set -eu
+          registry="${SERVER#*://}"
+          owner="$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')"
+          channel=latest; [ "$PRERELEASE" = "true" ] && channel=dev
+          version="${TAG#v}"
+          echo "$TOKEN" | docker login "$registry" -u "$ACTOR" --password-stdin
+          for img in clidj:. clidj-analyzer:analyzer; do
+            name="$registry/$owner/${img%%:*}"
+            docker build --build-arg VERSION="$TAG" -t "$name:$version" -t "$name:$channel" "${img#*:}"
+            docker push "$name:$version"
+            docker push "$name:$channel"
+          done

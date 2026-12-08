@@ -1,2 +1,58 @@
-# cli-dj
+# clidj
 
+A headless DJ for internet radio: it plays your library to Icecast with beatmatched or crossfaded
+transitions (tempo ramp with keylock, needs the analyzer's beat anchors), loudness
+normalization, a master EQ, a limiter and voice-over, controlled from the command line.
+Not a music player, not a Mixxx replacement, never writes to your music. See [PLAN.md](PLAN.md).
+
+Status: **Phases 1–4** (MVP, analyzer, beatmatch, TUI).
+
+## Run
+
+- Docker: `docker build -t clidj .`, then [deploy/compose.yaml](deploy/compose.yaml).
+- Ubuntu: [deploy/clidj.service](deploy/clidj.service) and [deploy/clidj-analyzer.service](deploy/clidj-analyzer.service).
+
+The **analyzer** ([analyzer/](analyzer/)) is a separate worker (Python + Essentia + ffmpeg) that fills in
+BPM, key, loudness, silence cues and beat anchors for every track that lacks them, writing into
+clidj's database. It never overwrites values imported from Mixxx. Progress: `clidj analyze.status`.
+
+Config: [clidj.example.toml](clidj.example.toml). The daemon generates and supervises the
+Liquidsoap script from it.
+
+## Use
+
+`clidj tui` opens the terminal UI: now playing, up next, search (enter = play next, a = queue),
+playlists, history, live EQ, on/off air, voice duck. Quitting it doesn't stop the stream.
+
+```
+clidj scan                                   # first scan of the folders in the config
+clidj import.mixxx mixxxdb.sqlite map=/home/me/Music/=/music/   # BPM, key, loudness, cues, playlists, history
+clidj play.playlist Pop shuffle=on
+clidj library.search daft punk              # -> ids
+clidj next.set 1234                          # play this next
+clidj skip | status | history | repeat all
+clidj eq.set low=-2 | voice.duck 0.3 | stream.stop
+```
+
+`clidj help` lists every command. The now-playing file (`now_playing_file`) holds
+`{"title","artist","album","duration","started_at"}` for the current track, `{}` when idle.
+
+**Voice-over:** point BUTT or a phone app at clidj's port 8005 (mount `live`, user `source`,
+password from `[voice]`), not at Icecast. The music ducks while you talk.
+
+## License
+
+AGPL-3.0-or-later.
+
+## Releases
+
+Publishing a release in Gitea runs [.gitea/workflows/docker.yaml](.gitea/workflows/docker.yaml), which builds
+`clidj` and `clidj-analyzer` and pushes them to this Gitea's container registry, e.g.
+`git.dou.bet/iamdoubz/clidj`:
+
+- release `v0.0.1` → `:0.0.1` and `:latest`
+- pre-release → `:<version>` and `:dev`
+
+One-time setup: a repository secret `REGISTRY_TOKEN` holding a personal access token with package
+write access, and a runner that has the docker CLI and a docker socket. `clidj version` prints the
+release tag the binary was built from.

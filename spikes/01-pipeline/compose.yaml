@@ -1,0 +1,22 @@
+# Spike 01: Icecast + Liquidsoap pipeline.  TRACKS=<dir of gen-tracks.sh output> docker compose up
+services:
+  icecast:
+    image: libretime/icecast:2.5.0-alpine
+    environment:
+      ICECAST_SOURCE_PASSWORD: hackme
+      ICECAST_ADMIN_PASSWORD: hackme
+      ICECAST_MAX_SOURCES: "5"   # default 2 is too few for 3 mounts + headroom
+    ports: ["8000:8000"]
+  liquidsoap:
+    image: savonet/liquidsoap:v2.4.7
+    command: ["/spike/pipeline.liq"]
+    volumes:
+      - ./:/spike/conf:ro
+      - ${TRACKS}:/spike/tracks:ro   # music is always mounted read-only
+      - liqsock:/run/liq             # control socket, shared with the (future) clidj daemon
+    user: root                       # spike only: lets liquidsoap create the socket in the volume
+    entrypoint: ["sh", "-c", "mkdir -p /tmp/s && cp /spike/conf/*.liq /spike/conf/*.sh /tmp/s/ && exec liquidsoap /tmp/s/pipeline.liq"]
+    ports: ["8005:8005"]             # harbor: voice-over input
+    depends_on: [icecast]
+volumes:
+  liqsock:
