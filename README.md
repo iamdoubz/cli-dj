@@ -19,6 +19,7 @@ Guides live in [docs/](docs/).
 The **analyzer** ([analyzer/](analyzer/)) is a separate worker (Python + Essentia + ffmpeg) that fills in
 BPM, key, loudness, silence cues and beat anchors for every track that lacks them, writing into
 clidj's database. It never overwrites values imported from Mixxx. Progress: `clidj analyze.status`.
+To keep it to quiet hours set `ANALYZE_HOURS=0-5` (with `TZ`), `off` to pause it; `ANALYZER_CPUS` caps its CPU.
 
 Config: [clidj.example.toml](clidj.example.toml). The daemon generates and supervises the
 Liquidsoap script from it.
@@ -26,7 +27,9 @@ Liquidsoap script from it.
 ## Use
 
 `clidj tui` opens the terminal UI: now playing, up next, L = play the whole library, search (enter = play next, a = queue),
-playlists (open, play, create, + adds from search, K/J reorder, x remove), history, live EQ, on/off air, voice duck. Quitting it doesn't stop the stream.
+playlists (open, play, create, + adds from search, K/J reorder, x remove), history, live EQ, b beatmatch/crossfade, on/off air, voice duck. Quitting it doesn't stop the stream.
+
+![clidj tui](docs/imgs/tui.png)
 
 ```
 clidj scan                                   # first scan of the folders in the config
@@ -36,6 +39,7 @@ clidj library.search daft punk              # -> ids
 clidj next.set 1234                          # play this next
 clidj skip | status | history | repeat all
 clidj eq.set low=-2 | voice.duck 0.3 | stream.stop
+clidj transition crossfade | beatmatch | toggle   # also beats=16 crossfade=8; from the next track change
 ```
 
 `clidj help` lists every command. The now-playing file (`now_playing_file`) holds

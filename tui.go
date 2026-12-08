@@ -27,10 +27,10 @@ type tuiStatus struct {
 		Artist, Title, Album string
 		Position, Duration   float64
 	}
-	Next, Stream, Repeat, Context, Scan string
-	Queue, Library                      int
-	EQ                                  []float64
-	Duck                                float64
+	Next, Stream, Repeat, Context, Scan, Transition string
+	Queue, Library                                  int
+	EQ                                              []float64
+	Duck                                            float64
 }
 
 type tui struct {
@@ -243,6 +243,8 @@ func (m *tui) key(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			return m, m.send("stream.stop")
 		}
 		return m, m.send("stream.start")
+	case "b":
+		return m, m.send("transition", "toggle")
 	case "[", "]":
 		d := map[string]float64{"[": -0.05, "]": 0.05}[key]
 		v := min(1, max(0, m.st.Duck+d))
@@ -399,6 +401,7 @@ func (m *tui) View() tea.View {
 		eq += v + " "
 	}
 	line(dim + fmt.Sprintf("  repeat %s · %s · ", m.st.Repeat, ctx) + reset + "EQ " + eq + dim + fmt.Sprintf("· duck %.2f", m.st.Duck) + reset)
+	line(dim + "  transition: " + m.st.Transition + reset)
 	line("")
 
 	title := map[string]string{"main": "Up next", "eq": "Up next", "search": "Search", "playlists": "Playlists", "playlist": "Playlist: " + m.pl, "history": "History (7 days)", "help": "Keys"}[m.mode]
@@ -472,7 +475,7 @@ func fit(s string, w int) string {
 }
 
 var footer = map[string]string{
-	"main":      "s skip · enter play next · x remove · L play library · / search · p playlists · h history · e EQ · r repeat · t on/off air · [ ] duck · ? help · q quit",
+	"main":      "s skip · enter play next · x remove · L play library · / search · p playlists · h history · e EQ · r repeat · b beatmatch/crossfade · t on/off air · [ ] duck · ? help · q quit",
 	"eq":        "←→ band · ↑↓ ±1 dB · 0 reset band · esc done",
 	"search":    "type, enter to search · ↑↓ select · enter play next · a add to queue · + add to playlist · / new search · esc back",
 	"playlists": "enter open · P play · S toggle shuffle · n new playlist · esc back",
@@ -492,6 +495,8 @@ p        playlists: enter opens one, P plays it (S toggles shuffle), n makes a n
 h        what played in the last 7 days
 e        master EQ: left/right picks a band, up/down changes it by 1 dB
 r        repeat: off -> all -> one
+b        transitions: beatmatch <-> crossfade (from the next track change;
+         lengths: clidj transition beats=<n> crossfade=<seconds>)
 t        go on air / off air (connect / disconnect Icecast)
 [ ]      music level while you talk on the voice input (duck)
 q        quit (the stream keeps going: it's the daemon that plays)`

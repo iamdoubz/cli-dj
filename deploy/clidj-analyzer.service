@@ -11,6 +11,7 @@ After=clidj.service
 [Service]
 User=clidj
 Group=clidj
+#Environment=ANALYZE_HOURS=0-5   # only from 00:00 to 05:00 local time; off = never
 ExecStart=/opt/clidj-analyzer/bin/python -u /opt/clidj-analyzer/clidj_analyzer.py /var/lib/clidj/clidj.db
 Restart=on-failure
 RestartSec=30

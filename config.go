@@ -25,6 +25,7 @@ type Config struct {
 		LoudnessTarget float64 `toml:"loudness_target"`
 		Beatmatch      int     `toml:"beatmatch_beats"` // transition length in beats; 0 = crossfade only
 		MaxBpmDiff     float64 `toml:"max_bpm_diff"`    // beatmatch only when tempos differ by less (0.04 = 4 %)
+		BeatmatchOn    bool    `toml:"-"`               // runtime switch (clidj transition); Beatmatch keeps the length
 	}
 	EQ struct {
 		Low, Mid, High float64
@@ -95,6 +96,9 @@ func loadConfig(path string) (*Config, error) {
 	}
 	if c.Playback.Beatmatch < 0 || c.Playback.MaxBpmDiff < 0 || c.Playback.MaxBpmDiff > 0.2 {
 		return nil, fmt.Errorf("beatmatch_beats must be >= 0 and max_bpm_diff between 0 and 0.2")
+	}
+	if c.Playback.BeatmatchOn = c.Playback.Beatmatch > 0; !c.Playback.BeatmatchOn {
+		c.Playback.Beatmatch = 32 // the length used if beatmatch is switched on at runtime
 	}
 	return c, nil
 }

@@ -5,9 +5,17 @@ versions follow [Semantic Versioning](https://semver.org/) (pre-1.0: anything ma
 
 ## [Unreleased]
 
+## [0.0.8] - 2026-12-08
+
 ### Added
+- README: a screenshot of the TUI.
 - Docs: [use an existing Icecast server](docs/install.md#use-an-existing-icecast-server), without
   Docker or with the stack minus its Icecast.
+- Analyzer schedule: `ANALYZE_HOURS` (e.g. `0-5` = midnight to 5 am, `22-6` overnight, `off` = never),
+  in the `TZ` time zone (tzdata now in the image). Stack: `ANALYZER_CPUS` sets the CPU cap (default 1).
+- Switch transitions without a restart: `clidj transition beatmatch|crossfade|toggle [beats=<n>]
+  [crossfade=<seconds>]`, `b` in the TUI, shown in `clidj status` and the TUI header. Applies from the
+  next track change and survives restarts (it overrides `beatmatch_beats`/`crossfade_seconds`, like EQ).
 
 ## [0.0.7] - 2026-12-08
 
@@ -96,7 +104,8 @@ First pre-release.
 - Docker images built and pushed by a Gitea workflow on release: releases get `:latest`,
   pre-releases get `:dev`.
 
-[Unreleased]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.7...main
+[Unreleased]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.8...main
+[0.0.8]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.7...v0.0.8
 [0.0.7]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.6...v0.0.7
 [0.0.6]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.5...v0.0.6
 [0.0.5]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.4...v0.0.5

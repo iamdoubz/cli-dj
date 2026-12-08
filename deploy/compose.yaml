@@ -37,7 +37,10 @@ services:
     volumes:
       - ${MUSIC_DIR:-/mnt/Plex}:/music:ro   # same paths as clidj sees
       - data:/data
-    cpus: 1               # one core at most, so streaming always has room
+    environment:
+      ANALYZE_HOURS: ${ANALYZE_HOURS:-}   # e.g. 0-5 = only from midnight to 5 am; off = never; empty = always
+      TZ: ${TZ:-UTC}                      # for ANALYZE_HOURS, e.g. America/Chicago
+    cpus: ${ANALYZER_CPUS:-1}   # cores at most (0.5 = half of one), so streaming always has room
     mem_limit: ${ANALYZER_MEMORY:-2g}   # a 1 h mix peaks near 1 GB; a track that needs more fails alone
     restart: unless-stopped
 

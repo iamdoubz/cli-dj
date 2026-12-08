@@ -13,6 +13,9 @@ only get the beat anchors (and loudness/cues if Mixxx had none). Everything else
 Order: tracks without loudness first (they play at the wrong level until analyzed), then by id.
 Bump VERSION to make the worker redo every track (it fills only empty values, except anchors).
 
+ANALYZE_HOURS (env): when to work, local time (TZ). Unset = always, "0-5" = 00:00 to 05:00,
+"22-6" = overnight, "off" = never (the worker idles).
+
 usage: clidj_analyzer.py <clidj.db>        run forever (nice 10)
        clidj_analyzer.py --selftest
        clidj_analyzer.py --file <path>     analyze one file, print JSON
@@ -190,7 +193,23 @@ def save(db, tid, r):
     db.commit()
 
 
+def in_hours(spec, hour):
+    if not spec:
+        return True
+    if spec == "off":
+        return False
+    a, b = (int(v) for v in spec.split("-"))
+    if not (0 <= a <= 24 and 0 <= b <= 24):
+        raise ValueError(spec)
+    return a <= hour < b if a <= b else hour >= a or hour < b
+
+
 def run(dbpath):
+    hours = os.environ.get("ANALYZE_HOURS", "").strip().lower()
+    try:
+        in_hours(hours, 0)
+    except ValueError:
+        sys.exit(f'ANALYZE_HOURS="{hours}": use start-end hours like 0-5 or 22-6, or off')
     try:
         os.nice(10)
     except (AttributeError, OSError):
@@ -208,11 +227,19 @@ def run(dbpath):
     db = sqlite3.connect(dbpath, timeout=30)
     db.execute("PRAGMA busy_timeout = 30000")
     import essentia.standard  # noqa: F401  load once here; every per-track child shares it (fork)
-    print(f"clidj analyzer v{VERSION}: {dbpath}", flush=True)
+    print(f"clidj analyzer v{VERSION}: {dbpath}" + (f", hours {hours} ({time.strftime('%H:%M %Z')} now)" if hours else ""), flush=True)
+    waiting = False
     while True:
+        if not in_hours(hours, time.localtime().tm_hour):
+            if not waiting:
+                print(f"outside ANALYZE_HOURS={hours}: waiting", flush=True)
+            waiting = True
+            time.sleep(60)
+            continue
+        waiting = False
         rows = db.execute("""SELECT t.id, f.path || '/' || t.relpath, t.bpm, t.key, t.cue_in, t.cue_out FROM tracks t
             JOIN folders f ON f.id = t.folder_id WHERE t.missing = 0 AND coalesce(t.analyzed, 0) < ?
-            ORDER BY t.lufs IS NOT NULL, t.id LIMIT 50""", (VERSION,)).fetchall()
+            ORDER BY t.lufs IS NOT NULL, t.id LIMIT 1""", (VERSION,)).fetchall()
         if not rows:
             time.sleep(60)
             continue
@@ -252,6 +279,8 @@ def selftest():
             w.writeframes((np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes())
         r = analyze(p)
     print(json.dumps(r))
+    assert in_hours("", 3) and not in_hours("off", 3) and in_hours("0-5", 4) and not in_hours("0-5", 5)
+    assert in_hours("22-6", 23) and in_hours("22-6", 2) and not in_hours("22-6", 12)
     near = lambda v: abs((v - first) / (60 / true_bpm) - round((v - first) / (60 / true_bpm))) * 60 / true_bpm * 1000
     assert abs(r["bpm"] - true_bpm) < 0.1, r["bpm"]
     assert abs(r["cue_in"] - first) < 0.01, r["cue_in"]

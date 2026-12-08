@@ -16,10 +16,10 @@ settings.frame.duration := 0.04
 fd = settings.frame.duration()
 
 clidj = [[q .ClidjCmd]]
-xfade = [[f .Cfg.Playback.Crossfade]]
-beats = [[.Cfg.Playback.Beatmatch]] # beatmatch length in beats, 0 = off
+xfade = ref([[f .Cfg.Playback.Crossfade]])
+beats = ref([[if .Cfg.Playback.BeatmatchOn]][[.Cfg.Playback.Beatmatch]][[else]]0[[end]]) # beatmatch length in beats, 0 = off; both: clidj.transition
 max_diff = [[f .Cfg.Playback.MaxBpmDiff]]
-lead = 20. + float(beats) * 0.75 # fetch this long before cue_out: room for a 32-beat ramp down to 80 bpm
+def lead() = 20. + float(beats()) * 0.75 end # fetch this long before cue_out: room for a 32-beat ramp down to 80 bpm
 
 let no_plan = {id=0, path="", gain=0., cue_in=0., cue_out=0., title="", artist="", album="",
   bpm_in=0., beat_in=0., bpm_out=0., beat_out=0.}
@@ -128,7 +128,7 @@ def try_beatmatch(a, b, p) =
   if ba > 0. and b1 > 0. and abs(bb / ba - 1.) <= max_diff then
     pa = 60. / ba
     pb = 60. / b1
-    start_a = ap.beat_out + floor((cue_out(a) - float(beats) * pa - ap.beat_out) / pa) * pa
+    start_a = ap.beat_out + floor((cue_out(a) - float(beats()) * pa - ap.beat_out) / pa) * pa
     target_b = p.beat_in + ceil((max(p.cue_in, 0.5) - p.beat_in) / pb) * pb
     rate0 = ba / bb
     ts = now() + start_a - pos(a)
@@ -143,7 +143,7 @@ def try_beatmatch(a, b, p) =
       b.rate := target_b / (ts - fd - float(n) * fd) # covers target_b exactly by ts
       bm_ts := ts
       bm_tb := target_b
-      bm_len := float(beats) * 120. / (ba + bb)
+      bm_len := float(beats()) * 120. / (ba + bb)
       bm_a := ba
       bm_b := bb
       announced := false
@@ -198,7 +198,7 @@ def engine() =
     end
   elsif fading() then
     skip_req := false # the old track is already on its way out
-    f = if b.started() then max(0., min(1., (pos(b) - b.plan().cue_in) / xfade)) else 0. end
+    f = if b.started() then max(0., min(1., (pos(b) - b.plan().cue_in) / xfade())) else 0. end
     if f > 0. and not announced() then
       announced := true
       announce(b)
@@ -228,10 +228,10 @@ def engine() =
       announced := true
       announce(a)
     end
-    if beats > 0 and pending().id != 0 and not skip_req() then try_beatmatch(a, b, pending()) end
+    if beats() > 0 and pending().id != 0 and not skip_req() then try_beatmatch(a, b, pending()) end
     co = cue_out(a)
     left = co - pos(a)
-    if pending().id != 0 and (skip_req() or (co > 0. and left <= xfade + pending().cue_in)) then
+    if pending().id != 0 and (skip_req() or (co > 0. and left <= xfade() + pending().cue_in)) then
       skip_req := false
       p = pending()
       pending := no_plan
@@ -242,7 +242,7 @@ def engine() =
     end
   end
   want_fetch := pending().id == 0 and not fading() and not bm() and
-    (a.plan().id == 0 or skip_req() or (a.started() and cue_out(a) > 0. and cue_out(a) - pos(a) < lead))
+    (a.plan().id == 0 or skip_req() or (a.started() and cue_out(a) > 0. and cue_out(a) - pos(a) < lead()))
 end
 
 # Asks the daemon for the next track when the engine wants one; retries every 5 s when there is none.
@@ -360,6 +360,12 @@ server.register(namespace="clidj", "eq", fun (arg) -> begin
   eq_low := list.nth(v, 0)
   eq_mid := list.nth(v, 1)
   eq_high := list.nth(v, 2)
+  "ok"
+end)
+server.register(namespace="clidj", "transition", fun (arg) -> begin
+  v = string.split(separator=" ", arg)
+  beats := int_of_string(list.nth(v, 0))
+  xfade := float_of_string(list.nth(v, 1))
   "ok"
 end)
 server.register(namespace="clidj", "duck", fun (arg) -> begin duck := float_of_string(arg) "ok" end)

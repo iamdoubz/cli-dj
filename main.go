@@ -34,6 +34,7 @@ const usage = `usage: clidj [--config file] [--socket path] <command> [args] [ke
   library.search <words> | scan [folder]
   import.mixxx <mixxxdb.sqlite> [map=/mixxx/prefix=/clidj/prefix]
   eq.set low=<dB> mid=<dB> high=<dB> | voice.duck <0..1>
+  transition [beatmatch|crossfade|toggle] [beats=<n>] [crossfade=<seconds>]
   stream.start | stream.stop
   analyze.status | analyze.redo <id>... | all      (analysis runs in the clidj-analyzer worker)
 `
@@ -90,11 +91,13 @@ func runDaemon(cfg *Config) error {
 		return err
 	}
 	d := &Daemon{cfg: cfg, db: db}
-	var eq, duck string // runtime changes survive restarts
+	var eq, duck, tr string // runtime changes survive restarts
 	d.getState("eq", &eq)
 	fmt.Sscanf(eq, "%g %g %g", &cfg.EQ.Low, &cfg.EQ.Mid, &cfg.EQ.High)
 	d.getState("duck", &duck)
 	fmt.Sscanf(duck, "%g", &cfg.Voice.Duck)
+	d.getState("transition", &tr)
+	fmt.Sscanf(tr, "%t %d %g", &cfg.Playback.BeatmatchOn, &cfg.Playback.Beatmatch, &cfg.Playback.Crossfade)
 	d.loadPlayer()
 	for _, f := range cfg.Folders { // register folders now so the library is usable before the first scan
 		db.Exec(`INSERT OR IGNORE INTO folders(path) VALUES (?)`, strings.TrimSuffix(f.Path, "/"))

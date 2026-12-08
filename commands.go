@@ -70,6 +70,7 @@ var commands = map[string]func(d *Daemon, r Req) (any, error){
 	"import.mixxx":        (*Daemon).cmdImportMixxx,
 	"eq.set":              (*Daemon).cmdEQ,
 	"voice.duck":          (*Daemon).cmdDuck,
+	"transition":          (*Daemon).cmdTransition,
 	"stream.start":        func(d *Daemon, r Req) (any, error) { return d.liq("clidj.stream start") },
 	"stream.stop":         func(d *Daemon, r Req) (any, error) { return d.liq("clidj.stream stop") },
 	"history":             (*Daemon).cmdHistory,
@@ -250,6 +251,7 @@ func (d *Daemon) cmdStatus(Req) (any, error) {
 	s["repeat"], s["queue"], s["context"] = d.p.Repeat, len(d.p.Queue), d.p.Ctx.Kind
 	s["eq"] = []float64{d.cfg.EQ.Low, d.cfg.EQ.Mid, d.cfg.EQ.High}
 	s["duck"] = d.cfg.Voice.Duck
+	s["transition"] = d.transition()
 	if sc := d.scanP.String(); sc != "" {
 		s["scan"] = sc
 	}
@@ -657,6 +659,67 @@ func (d *Daemon) cmdDuck(r Req) (any, error) {
 	d.cfg.Voice.Duck = f
 	d.setState("duck", arg(r, 0))
 	return d.liq("clidj.duck " + arg(r, 0))
+}
+
+// transition: beatmatch (when both tracks have beat anchors, else a crossfade) or always crossfade.
+// Takes effect at the next track change; one already under way finishes as it started.
+func (d *Daemon) cmdTransition(r Req) (any, error) {
+	pb := &d.cfg.Playback
+	d.mu.Lock() // status reads these under d.mu
+	on, beats, xf := pb.BeatmatchOn, pb.Beatmatch, pb.Crossfade
+	d.mu.Unlock()
+	switch arg(r, 0) {
+	case "":
+	case "beatmatch":
+		on = true
+	case "crossfade":
+		on = false
+	case "toggle":
+		on = !on
+	default:
+		return nil, errors.New("transition [beatmatch|crossfade|toggle] [beats=<n>] [crossfade=<seconds>]")
+	}
+	for k, v := range r.Opts {
+		var err error
+		switch k {
+		case "beats":
+			if beats, err = strconv.Atoi(v); err == nil && (beats < 1 || beats > 64) {
+				err = errors.New("out of range")
+			}
+		case "crossfade":
+			if xf, err = strconv.ParseFloat(v, 64); err == nil && (xf <= 0 || xf > 30) {
+				err = errors.New("out of range")
+			}
+		default:
+			err = errors.New("unknown option")
+		}
+		if err != nil {
+			return nil, fmt.Errorf("%s=%s: give beats=1..64, crossfade=0.1..30 seconds", k, v)
+		}
+	}
+	d.mu.Lock()
+	pb.BeatmatchOn, pb.Beatmatch, pb.Crossfade = on, beats, xf // also what a restarted engine gets
+	now := d.transition()
+	d.mu.Unlock()
+	if len(r.Args) > 0 || len(r.Opts) > 0 {
+		d.setState("transition", fmt.Sprintf("%t %d %g", on, beats, xf))
+		b := 0
+		if on {
+			b = beats
+		}
+		if _, err := d.liq(fmt.Sprintf("clidj.transition %d %g", b, xf)); err != nil {
+			return nil, err
+		}
+	}
+	return now, nil
+}
+
+func (d *Daemon) transition() string {
+	pb := d.cfg.Playback
+	if pb.BeatmatchOn {
+		return fmt.Sprintf("beatmatch %d beats (crossfade %g s when it can't)", pb.Beatmatch, pb.Crossfade)
+	}
+	return fmt.Sprintf("crossfade %g s", pb.Crossfade)
 }
 
 // ---- analysis (done by the separate analyzer worker, analyzer/clidj_analyzer.py) ----

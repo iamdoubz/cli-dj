@@ -1,6 +1,9 @@
 package main
 
 import (
+	"bufio"
+	"fmt"
+	"net"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -67,5 +70,66 @@ func TestPlayerOrder(t *testing.T) {
 	got, _ := d.cmdQueueList(Req{})
 	if l := got.([]string); len(l) != 2 || !strings.HasPrefix(l[0], "1. [queued] 1:") || !strings.HasPrefix(l[1], "2. [playlist] 3:") {
 		t.Fatalf("queue.list: %q", l)
+	}
+}
+
+// transition: switches what the engine is told, keeps the beatmatch length, persists, rejects bad values.
+func TestTransition(t *testing.T) {
+	dir := t.TempDir()
+	db, err := openDB(filepath.Join(dir, "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	d := &Daemon{cfg: &Config{}, db: db}
+	d.cfg.Daemon.Socket = filepath.Join(dir, "clidj.sock")
+	d.cfg.Playback.BeatmatchOn, d.cfg.Playback.Beatmatch, d.cfg.Playback.Crossfade = true, 32, 6
+	l, err := net.Listen("unix", d.liqSock())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	got := make(chan string, 10)
+	go func() { // fake engine: record the command, answer ok
+		for {
+			c, err := l.Accept()
+			if err != nil {
+				return
+			}
+			line, _ := bufio.NewReader(c).ReadString('\n')
+			got <- strings.TrimSpace(line)
+			fmt.Fprint(c, "ok\nEND\n")
+			c.Close()
+		}
+	}()
+	step := func(r Req, wantLiq, wantSay string) {
+		t.Helper()
+		out, err := d.cmdTransition(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if s := <-got; s != wantLiq {
+			t.Fatalf("engine got %q, want %q", s, wantLiq)
+		}
+		if !strings.HasPrefix(out.(string), wantSay) {
+			t.Fatalf("said %q, want %q...", out, wantSay)
+		}
+	}
+	step(Req{Args: []string{"toggle"}}, "clidj.transition 0 6", "crossfade 6 s")
+	step(Req{Args: []string{"toggle"}}, "clidj.transition 32 6", "beatmatch 32 beats")
+	step(Req{Args: []string{"crossfade"}, Opts: map[string]string{"crossfade": "8"}}, "clidj.transition 0 8", "crossfade 8 s")
+	step(Req{Args: []string{"beatmatch"}, Opts: map[string]string{"beats": "16"}}, "clidj.transition 16 8", "beatmatch 16 beats")
+	var st string
+	d.getState("transition", &st)
+	if st != "true 16 8" {
+		t.Fatalf("saved %q", st)
+	}
+	for _, r := range []Req{{Opts: map[string]string{"beats": "0"}}, {Opts: map[string]string{"crossfade": "-1"}}, {Args: []string{"bogus"}}} {
+		if _, err := d.cmdTransition(r); err == nil {
+			t.Fatalf("%v: no error", r)
+		}
+	}
+	if out, _ := d.cmdTransition(Req{}); out != "beatmatch 16 beats (crossfade 8 s when it can't)" || len(got) != 0 {
+		t.Fatalf("query: %q, sent %d", out, len(got))
 	}
 }
