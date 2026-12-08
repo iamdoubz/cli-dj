@@ -5,6 +5,7 @@ package main
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -81,7 +82,9 @@ func flagSet(name string) (set bool) {
 }
 
 func runDaemon(cfg *Config) error {
-	os.MkdirAll(dirOf(cfg.Daemon.DB), 0o755)
+	if err := checkWritable(cfg); err != nil {
+		return err
+	}
 	db, err := openDB(cfg.Daemon.DB)
 	if err != nil {
 		return err
@@ -100,6 +103,44 @@ func runDaemon(cfg *Config) error {
 	go d.superviseEngine()
 	log.Printf("clidj daemon: socket %s", cfg.Daemon.Socket)
 	return d.serve(cfg.Daemon.Socket)
+}
+
+// checkWritable fails at startup, with the fix spelled out, when clidj can't write its own files.
+// Otherwise SQLite only says "unable to open database file" or "attempt to write a readonly database".
+func checkWritable(cfg *Config) error {
+	db := cfg.Daemon.DB
+	for key, p := range map[string]string{"db": db, "now_playing_file": cfg.Daemon.NowPlaying, "socket": cfg.Daemon.Socket} {
+		if err := os.MkdirAll(dirOf(p), 0o755); err != nil {
+			return fmt.Errorf("cannot create folder %s for [daemon] %s = %q (%v): point it at a folder clidj can write, e.g. /data/...",
+				dirOf(p), key, p, err)
+		}
+	}
+	for _, p := range []string{dirOf(db), db, db + "-wal", db + "-shm", dirOf(db) + "/engine.liq", dirOf(cfg.Daemon.NowPlaying), dirOf(cfg.Daemon.Socket)} {
+		fi, err := os.Stat(p)
+		if err != nil {
+			continue // a file not made yet: its folder is checked
+		}
+		if fi.IsDir() {
+			f, err := os.CreateTemp(p, ".clidj-write-test-*")
+			if err == nil {
+				f.Close()
+				os.Remove(f.Name())
+				continue
+			}
+		} else if f, err := os.OpenFile(p, os.O_WRONLY, 0); err == nil {
+			f.Close()
+			continue
+		}
+		msg := fmt.Sprintf("cannot write %s, clidj runs as %d:%d", p, os.Getuid(), os.Getgid())
+		if uid, gid, ok := owner(fi); ok {
+			msg = fmt.Sprintf("cannot write %s: it belongs to %d:%d, clidj runs as %d:%d.\n"+
+				"  Fix: run clidj as the owner (Docker/Portainer stack: PUID=%d PGID=%d, for the analyzer too),\n"+
+				"  or give the files to clidj: chown -R %d:%d %s (in Docker: the host folder mounted there)",
+				p, uid, gid, os.Getuid(), os.Getgid(), uid, gid, os.Getuid(), os.Getgid(), dirOf(db))
+		}
+		return errors.New(msg)
+	}
+	return nil
 }
 
 func dirOf(p string) string { return p[:max(0, strings.LastIndexAny(p, `/\`))] }

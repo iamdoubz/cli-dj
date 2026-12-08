@@ -197,6 +197,14 @@ def run(dbpath):
         pass
     while not os.path.exists(dbpath):
         time.sleep(10)
+    # SQLite would only say "unable to open database file" / "readonly database": name the fix instead.
+    for p in (os.path.dirname(os.path.abspath(dbpath)), dbpath, dbpath + "-wal", dbpath + "-shm"):
+        if os.path.exists(p) and not os.access(p, os.W_OK):
+            st = os.stat(p)
+            sys.exit(f"cannot write {p}: it belongs to {st.st_uid}:{st.st_gid}, the analyzer runs as "
+                     f"{os.getuid()}:{os.getgid()}.\n  Fix: run it as the owner (Docker/Portainer stack: "
+                     f"PUID={st.st_uid} PGID={st.st_gid}, same as clidj), or chown -R {os.getuid()}:{os.getgid()} "
+                     f"the data folder (in Docker: the host folder mounted there)")
     db = sqlite3.connect(dbpath, timeout=30)
     db.execute("PRAGMA busy_timeout = 30000")
     import essentia.standard  # noqa: F401  load once here; every per-track child shares it (fork)

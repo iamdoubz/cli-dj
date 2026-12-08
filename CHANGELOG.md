@@ -5,6 +5,15 @@ versions follow [Semantic Versioning](https://semver.org/) (pre-1.0: anything ma
 
 ## [Unreleased]
 
+## [0.0.6] - 2026-12-08
+
+### Changed
+- Clear startup errors when clidj or the analyzer can't write their files, instead of SQLite's
+  "unable to open database file" / "attempt to write a readonly database": they name the path, its
+  owner, the user they run as and the fix (`PUID`/`PGID` or `chown`). A missing `[daemon] db` folder
+  is named too.
+- The analyzer image's default group is 101, the same as clidj's.
+
 ## [0.0.5] - 2026-12-08
 
 ### Added
@@ -77,7 +86,8 @@ First pre-release.
 - Docker images built and pushed by a Gitea workflow on release: releases get `:latest`,
   pre-releases get `:dev`.
 
-[Unreleased]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.5...main
+[Unreleased]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.6...main
+[0.0.6]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.5...v0.0.6
 [0.0.5]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.4...v0.0.5
 [0.0.4]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.3...v0.0.4
 [0.0.3]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.2...v0.0.3
