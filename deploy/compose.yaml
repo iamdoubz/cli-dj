@@ -1,25 +1,90 @@
-# docker compose up -d   (first: mkdir data && cp ../clidj.example.toml data/clidj.toml, set icecast host = "icecast")
-# CLI: docker compose exec clidj clidj status
+# clidj stack: Icecast + clidj + analyzer. Works as a Portainer stack (Web editor or Repository,
+# compose path deploy/compose.yaml) or with plain `docker compose --env-file stack.env up -d`.
+# Set the variables from stack.env.example in Portainer's "Environment variables".
+#
+# CLI / TUI: Portainer > Containers > clidj > Console > Command "clidj tui" (or clidj status, ...).
+# Plain docker: docker exec -it <stack>-clidj-1 clidj tui
 services:
   icecast:
     image: libretime/icecast:2.5.0-alpine
     environment:
-      ICECAST_SOURCE_PASSWORD: change-me-source
-      ICECAST_ADMIN_PASSWORD: change-me-admin
+      ICECAST_SOURCE_PASSWORD: ${ICECAST_SOURCE_PASSWORD:?set ICECAST_SOURCE_PASSWORD}
+      ICECAST_ADMIN_PASSWORD: ${ICECAST_ADMIN_PASSWORD:?set ICECAST_ADMIN_PASSWORD}
       ICECAST_MAX_SOURCES: "5"   # one per output mount
-    ports: ["8000:8000"]
+    ports: ["${ICECAST_PORT:-8000}:8000"]
     restart: unless-stopped
+
   clidj:
-    image: clidj   # docker build -t clidj .. 
+    image: ${REGISTRY:-git.dou.bet/iamdoubz}/clidj:${CLIDJ_TAG:-latest}
+    environment:
+      CLIDJ_CONFIG: /etc/clidj/clidj.toml
+    configs:
+      - source: clidj
+        target: /etc/clidj/clidj.toml
     volumes:
-      - /mnt/nas/music:/music:ro   # read-only: clidj never writes to your music
-      - ./data:/data               # config, database, now-playing.json
-    ports: ["8005:8005"]           # voice-over (BUTT / phone app)
+      - ${MUSIC_DIR:-/mnt/Plex}:/music:ro   # host folder (e.g. your NAS mount); read-only
+      - data:/data        # database, now-playing.json, generated engine script
+    ports: ["${VOICE_PORT:-8005}:8005"]   # voice-over (BUTT / phone app), mount "live"
+    depends_on: [icecast]
     restart: unless-stopped
-  analyzer:   # BPM, key, loudness, cues and beat anchors for tracks Mixxx didn't cover
-    image: clidj-analyzer   # docker build -t clidj-analyzer ../analyzer
+
+  analyzer:   # BPM, key, loudness, cues and beat anchors (needed for beatmatching)
+    image: ${REGISTRY:-git.dou.bet/iamdoubz}/clidj-analyzer:${CLIDJ_TAG:-latest}
     volumes:
-      - /mnt/nas/music:/music:ro   # same paths as clidj sees
-      - ./data:/data
-    cpus: 1                        # one core at most, so streaming always has room
+      - ${MUSIC_DIR:-/mnt/Plex}:/music:ro   # same paths as clidj sees
+      - data:/data
+    cpus: 1               # one core at most, so streaming always has room
     restart: unless-stopped
+
+volumes:
+  data:
+
+configs:
+  clidj:   # the whole clidj config; edit here, then "Update the stack"
+    content: |
+      [daemon]
+      db = "/data/clidj.db"
+      now_playing_file = "/data/now-playing.json"
+
+      [[folders]]
+      path = "/music"
+      scan = "interval"               # startup | interval | manual
+      interval = "6h"
+
+      [playback]
+      fallback = "stop"               # playlist:<name> | track:<path> | stop
+      crossfade_seconds = 6
+      loudness_target = -14.0
+      beatmatch_beats = 32            # 0 = crossfade only
+      max_bpm_diff = 0.04
+
+      [eq]
+      limiter_ceiling = -1.0
+
+      [voice]
+      enabled = true
+      mount = "live"
+      port = 8005
+      password = "${VOICE_PASSWORD:?set VOICE_PASSWORD}"
+      duck_level = 0.25
+
+      [icecast]
+      host = "icecast"
+      port = 8000
+      password = "${ICECAST_SOURCE_PASSWORD}"
+      name = "${STATION_NAME:-clidj}"
+
+      [[outputs]]
+      mount = "stream.mp3"
+      format = "mp3"
+      bitrate = 192
+
+      [[outputs]]
+      mount = "stream.aac"
+      format = "aac"
+      bitrate = 128
+
+      [[outputs]]
+      mount = "stream.opus"
+      format = "opus"
+      bitrate = 96

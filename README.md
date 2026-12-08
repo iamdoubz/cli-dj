@@ -9,7 +9,9 @@ Status: **Phases 1–4** (MVP, analyzer, beatmatch, TUI).
 
 ## Run
 
-- Docker: `docker build -t clidj .`, then [deploy/compose.yaml](deploy/compose.yaml).
+- Docker / Portainer: [deploy/compose.yaml](deploy/compose.yaml) (Icecast + clidj + analyzer, pulls the
+  released images, music bind-mounted from the host, config inside the stack). Set the variables from
+  [deploy/stack.env.example](deploy/stack.env.example) as the stack's environment variables.
 - Ubuntu: [deploy/clidj.service](deploy/clidj.service) and [deploy/clidj-analyzer.service](deploy/clidj-analyzer.service).
 
 The **analyzer** ([analyzer/](analyzer/)) is a separate worker (Python + Essentia + ffmpeg) that fills in
