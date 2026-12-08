@@ -16,6 +16,7 @@ services:
 
   clidj:
     image: ${REGISTRY:-git.dou.bet/iamdoubz}/clidj:${CLIDJ_TAG:-latest}
+    user: ${PUID:-100}:${PGID:-101}   # who owns the files clidj writes; must be able to write the data folder
     environment:
       CLIDJ_CONFIG: /etc/clidj/clidj.toml
     configs:
@@ -23,13 +24,15 @@ services:
         target: /etc/clidj/clidj.toml
     volumes:
       - ${MUSIC_DIR:-/mnt/Plex}:/music:ro   # host folder (e.g. your NAS mount); read-only
-      - data:/data        # database, now-playing.json, generated engine script
+      - data:/data        # database, now-playing.json, generated engine script. Or a host folder:
+                          # /srv/clidj:/data (absolute path, owned by PUID:PGID), same in analyzer
     ports: ["${VOICE_PORT:-8005}:8005"]   # voice-over (BUTT / phone app), mount "live"
     depends_on: [icecast]
     restart: unless-stopped
 
   analyzer:   # BPM, key, loudness, cues and beat anchors (needed for beatmatching)
     image: ${REGISTRY:-git.dou.bet/iamdoubz}/clidj-analyzer:${CLIDJ_TAG:-latest}
+    user: ${PUID:-100}:${PGID:-101}   # same as clidj: both write clidj.db
     depends_on: [clidj]   # clidj creates the shared data volume with the right owner
     volumes:
       - ${MUSIC_DIR:-/mnt/Plex}:/music:ro   # same paths as clidj sees

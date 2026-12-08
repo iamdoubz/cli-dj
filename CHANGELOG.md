@@ -5,6 +5,16 @@ versions follow [Semantic Versioning](https://semver.org/) (pre-1.0: anything ma
 
 ## [Unreleased]
 
+## [0.0.5] - 2026-12-08
+
+### Added
+- `PUID`/`PGID` stack variables (compose `user:`), like linuxserver images: both containers run as
+  that user, so a host data folder can belong to you. Default 100:101 as before.
+
+### Fixed
+- Both images work under any uid: their data, socket and Liquidsoap cache folders are writable by
+  everyone in the container (no more "Permission denied" for `/.cache` or `/run/clidj`).
+
 ## [0.0.4] - 2026-12-08
 
 ### Fixed
@@ -67,7 +77,8 @@ First pre-release.
 - Docker images built and pushed by a Gitea workflow on release: releases get `:latest`,
   pre-releases get `:dev`.
 
-[Unreleased]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.4...main
+[Unreleased]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.5...main
+[0.0.5]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.4...v0.0.5
 [0.0.4]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.3...v0.0.4
 [0.0.3]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.2...v0.0.3
 [0.0.2]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.1...v0.0.2
