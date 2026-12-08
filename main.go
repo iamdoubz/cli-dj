@@ -142,6 +142,9 @@ func client(sock string, args []string) int {
 			r.Args = append(r.Args, a)
 		}
 	}
+	if r.Cmd == "scan" {
+		defer showScanProgress(sock)()
+	}
 	data, err := call(sock, r)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "clidj:", err)
@@ -158,4 +161,45 @@ func client(sock string, args []string) int {
 		fmt.Println(string(data))
 	}
 	return 0
+}
+
+// showScanProgress prints the daemon's scan progress to stderr until the returned stop is called:
+// one updating line on a terminal, a line every 10 s otherwise (docker exec without -t, logs).
+func showScanProgress(sock string) (stop func()) {
+	fi, _ := os.Stderr.Stat()
+	tty := fi != nil && fi.Mode()&os.ModeCharDevice != 0
+	every := 10 * time.Second
+	if tty {
+		every = time.Second
+	}
+	done := make(chan struct{})
+	finished := make(chan struct{})
+	go func() {
+		defer close(finished)
+		t := time.NewTicker(every)
+		defer t.Stop()
+		shown := false
+		for {
+			select {
+			case <-done:
+				if shown && tty {
+					fmt.Fprint(os.Stderr, "[K")
+				}
+				return
+			case <-t.C:
+			}
+			data, err := call(sock, Req{Cmd: "status"})
+			var s struct{ Scan string }
+			if err != nil || json.Unmarshal(data, &s) != nil || !strings.HasPrefix(s.Scan, "scanning") {
+				continue
+			}
+			if tty {
+				fmt.Fprint(os.Stderr, "[K", s.Scan)
+			} else {
+				fmt.Fprintln(os.Stderr, s.Scan)
+			}
+			shown = true
+		}
+	}()
+	return func() { close(done); <-finished }
 }

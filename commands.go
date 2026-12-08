@@ -37,6 +37,7 @@ type Daemon struct {
 	db     *sql.DB
 	mu     sync.Mutex // guards p
 	scanMu sync.Mutex
+	scanP  scanProgress
 	p      Player
 }
 
@@ -244,6 +245,9 @@ func (d *Daemon) cmdStatus(Req) (any, error) {
 	s["repeat"], s["queue"], s["context"] = d.p.Repeat, len(d.p.Queue), d.p.Ctx.Kind
 	s["eq"] = []float64{d.cfg.EQ.Low, d.cfg.EQ.Mid, d.cfg.EQ.High}
 	s["duck"] = d.cfg.Voice.Duck
+	if sc := d.scanP.String(); sc != "" {
+		s["scan"] = sc
+	}
 	if d.p.Ctx.Kind != "" {
 		s["context"] = fmt.Sprintf("%s %s (%d/%d, shuffle %v)", d.p.Ctx.Kind, d.p.Ctx.Name, d.p.Ctx.Pos, len(d.p.ids), d.p.Ctx.Shuffle)
 	}

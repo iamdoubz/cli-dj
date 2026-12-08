@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/dhowden/tag"
@@ -20,6 +21,31 @@ type ScanResult struct {
 	Folder                         string
 	Files, Added, Changed, Missing int
 	Took                           string
+}
+
+// scanProgress is what `clidj status` shows under "scan": the running scan, else the last one.
+type scanProgress struct {
+	mu     sync.Mutex
+	cur    ScanResult // running scan; Folder is "" when idle
+	expect int        // tracks present after the previous scan, for a rough percentage
+	start  time.Time
+	last   string
+}
+
+func (p *scanProgress) set(r ScanResult) { p.mu.Lock(); p.cur = r; p.mu.Unlock() }
+
+func (p *scanProgress) String() string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	r := p.cur
+	if r.Folder == "" {
+		return p.last
+	}
+	s := fmt.Sprintf("scanning %s: %d files", r.Folder, r.Files)
+	if p.expect > 0 {
+		s = fmt.Sprintf("scanning %s: %d of ~%d files (%d%%)", r.Folder, r.Files, p.expect, min(99, r.Files*100/p.expect))
+	}
+	return fmt.Sprintf("%s, %d added, %d changed, %s", s, r.Added, r.Changed, time.Since(p.start).Round(time.Second))
 }
 
 // scanFolder walks one music folder and syncs it into the DB. Only new or changed files (by size and
@@ -36,6 +62,21 @@ func (d *Daemon) scanFolder(root string) (*ScanResult, error) {
 		return nil, err
 	}
 	r := &ScanResult{Folder: root}
+	var expect int
+	d.db.QueryRow(`SELECT count(*) FROM tracks WHERE folder_id = ? AND missing = 0`, fid).Scan(&expect)
+	sp := &d.scanP
+	sp.mu.Lock()
+	sp.cur, sp.start, sp.expect = *r, start, expect
+	sp.mu.Unlock()
+	defer func() { // runs after r is final; failed scans keep the previous "last"
+		sp.mu.Lock()
+		if r.Took != "" {
+			sp.last = fmt.Sprintf("last scan %s: %d files, %d added, %d changed, %d missing (%s, finished %s)",
+				root, r.Files, r.Added, r.Changed, r.Missing, r.Took, time.Now().Format("Jan 2 15:04"))
+		}
+		sp.cur = ScanResult{}
+		sp.mu.Unlock()
+	}()
 	var seen []int64
 	tx, err := d.db.Begin()
 	if err != nil {
@@ -94,6 +135,7 @@ func (d *Daemon) scanFolder(root string) (*ScanResult, error) {
 			return err
 		}
 		seen = append(seen, id)
+		sp.set(*r)
 		return commitEvery()
 	})
 	if walkErr != nil {
