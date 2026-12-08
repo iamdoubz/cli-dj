@@ -35,6 +35,7 @@ services:
       - ${MUSIC_DIR:-/mnt/Plex}:/music:ro   # same paths as clidj sees
       - data:/data
     cpus: 1               # one core at most, so streaming always has room
+    mem_limit: ${ANALYZER_MEMORY:-2g}   # a 1 h mix peaks near 1 GB; a track that needs more fails alone
     restart: unless-stopped
 
 volumes:
@@ -73,7 +74,13 @@ configs:
       host = "icecast"
       port = 8000
       password = "${ICECAST_SOURCE_PASSWORD}"
-      name = "${STATION_NAME:-clidj}"
+      # ''' strings: quotes and apostrophes in the variables are fine
+      name = '''${STATION_NAME:-clidj}'''
+      description = '''${STATION_DESCRIPTION:-}'''
+      url = '''${STATION_URL:-}'''
+      genre = '''${STATION_GENRE:-}'''
+      public = true
+      metadata_format = "$$artist - $$title"   # also $$album (dollar signs are doubled in a stack file)
 
       [[outputs]]
       mount = "stream.mp3"

@@ -312,12 +312,22 @@ set_meta := fun (p) -> radio.insert_metadata([("title", p.title), ("artist", p.a
 
 # Outputs: reconnect after 2, 4, 8, ... s; give up after `retries`; `clidj stream.start` restarts.
 statuses = ref([])
+# Now-playing text sent to listeners, from [icecast] metadata_format; just the title (or artist) when
+# the other tag is missing.
+def icy_song(m) =
+  if m["artist"] == "" and m["title"] == "" then null
+  elsif m["artist"] == "" then m["title"]
+  elsif m["title"] == "" then m["artist"]
+  else [[song .Cfg.Icecast.MetadataFormat]] end
+end
 def to_icecast(fmt, mount, s) =
   failures = ref(0)
   wait = ref(1.)
   state = ref("connecting")
   o = output.icecast(fmt, fallible=true, host=[[q .Cfg.Icecast.Host]], port=[[.Cfg.Icecast.Port]],
-    user=[[q .Cfg.Icecast.User]], password=[[q .Cfg.Icecast.Password]], mount=mount, name=[[q .Cfg.Icecast.Name]], s)
+    user=[[q .Cfg.Icecast.User]], password=[[q .Cfg.Icecast.Password]], mount=mount, name=[[q .Cfg.Icecast.Name]],
+    description=[[q .Cfg.Icecast.Description]], genre=[[q .Cfg.Icecast.Genre]], url=[[q .Cfg.Icecast.URL]],
+    public=[[.Cfg.Icecast.Public]], icy_song=icy_song, s)
   o.on_error(synchronous=true, fun (~restart_in, err) -> begin
     failures := failures() + 1
     if failures() > [[.Cfg.Icecast.Retries]] then

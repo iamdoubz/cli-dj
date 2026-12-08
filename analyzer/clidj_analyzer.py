@@ -17,7 +17,7 @@ usage: clidj_analyzer.py <clidj.db>        run forever (nice 10)
        clidj_analyzer.py --selftest
        clidj_analyzer.py --file <path>     analyze one file, print JSON
 """
-import json, os, re, sqlite3, subprocess, sys, time
+import json, os, re, sqlite3, subprocess, sys, tempfile, time
 import numpy as np
 
 VERSION = 1
@@ -26,18 +26,32 @@ HOP = 44
 ENV_SR = SR / HOP  # must be exact: a rounded 1000 Hz skews every time by 0.23 %
 WIN = 30.0
 MAX_SECONDS = 3600  # ponytail: decode at most 1 h (~635 MB mono); longer mixes get first-hour values
+TEMPO_SECONDS = 600  # BPM and key from the first 10 min: Essentia over a whole 1 h mix peaks at ~3.4 GB
 
 
 def decode(path):
-    """Mono float32 at 44.1 kHz, plus integrated loudness from the same ffmpeg pass."""
-    p = subprocess.run(["ffmpeg", "-nostats", "-hide_banner", "-i", path, "-t", str(MAX_SECONDS),
-                        "-af", "ebur128=framelog=quiet", "-f", "f32le", "-ac", "1", "-ar", str(SR), "-"],
-                       capture_output=True)
-    if p.returncode != 0:
-        raise RuntimeError(p.stderr.decode(errors="replace").strip().splitlines()[-1:])
+    """Mono float32 at 44.1 kHz, plus integrated loudness from the same ffmpeg pass. Goes through a temp
+    file: reading a pipe into memory holds the audio twice."""
+    with tempfile.TemporaryFile() as f:
+        p = subprocess.run(["ffmpeg", "-nostats", "-hide_banner", "-i", path, "-t", str(MAX_SECONDS),
+                            "-af", "ebur128=framelog=quiet", "-f", "f32le", "-ac", "1", "-ar", str(SR), "-"],
+                           stdout=f, stderr=subprocess.PIPE)
+        if p.returncode != 0:
+            raise RuntimeError(p.stderr.decode(errors="replace").strip().splitlines()[-1:])
+        f.seek(0)
+        x = np.fromfile(f, dtype=np.float32)
     m = re.findall(r"I:\s+(-?[\d.]+) LUFS", p.stderr.decode(errors="replace"))
     lufs = float(m[-1]) if m and float(m[-1]) > -70 else None
-    return np.frombuffer(p.stdout, dtype=np.float32), lufs
+    return x, lufs
+
+
+def loud_span(x, thr=0.003, step=SR * 10):
+    """First and last sample above thr (-50 dBFS), 10 s at a time: no full-length temporaries."""
+    hits = [i for i in range(0, len(x), step) if (np.abs(x[i: i + step]) > thr).any()]
+    if not hits:
+        return None
+    a, b = np.abs(x[hits[0]: hits[0] + step]) > thr, np.abs(x[hits[-1]: hits[-1] + step]) > thr
+    return hits[0] + int(np.argmax(a)), hits[-1] + len(b) - 1 - int(np.argmax(b[::-1]))
 
 
 def fit_grid(beats, bpm):
@@ -113,17 +127,18 @@ def analyze(path, known=None):
     known = known or {}
     x, lufs = decode(path)
     out = {"duration": round(len(x) / SR, 3), "lufs": lufs}
-    loud = np.flatnonzero(np.abs(x) > 0.003)
-    if len(loud) == 0:
+    span = loud_span(x)
+    if span is None:
         return out  # silent file
-    out["cue_in"], out["cue_out"] = round(loud[0] / SR, 3), round(loud[-1] / SR, 3)
+    out["cue_in"], out["cue_out"] = round(span[0] / SR, 3), round(span[1] / SR, 3)
     if not known.get("bpm") or not known.get("key"):
         import essentia.standard as es  # heavy import, only when needed
+        head = x[: TEMPO_SECONDS * SR]
         if not known.get("bpm"):
-            bpm, beats, _, _, _ = es.RhythmExtractor2013(method="multifeature")(x)
+            bpm, beats, _, _, _ = es.RhythmExtractor2013(method="multifeature")(head)
             out["bpm"] = fit_grid(beats, bpm)
         if not known.get("key"):
-            k, scale, _ = es.KeyExtractor(profileType="bgate")(x)
+            k, scale, _ = es.KeyExtractor(profileType="bgate")(head)
             out["key"] = k + ("m" if scale == "minor" else "")  # Mixxx style: F#m, Eb
     bpm = known.get("bpm") or out.get("bpm")
     if bpm:
@@ -133,6 +148,35 @@ def analyze(path, known=None):
             out["intro"] = anchor(x, bpm, cin, cin + WIN)
             out["outro"] = anchor(x, bpm, cout - WIN, cout)
     return out
+
+
+def analyze_isolated(path, known):
+    """analyze() in a forked child: all its memory goes back to the OS after every track, and a track
+    that gets the child killed (out of memory under the container's limit) fails alone instead of
+    crash-looping the worker on the same file."""
+    rd, wr = os.pipe()
+    pid = os.fork()
+    if pid == 0:
+        os.close(rd)
+        try:
+            out = json.dumps(analyze(path, known))
+        except Exception as e:
+            out = json.dumps({"error": str(e) or type(e).__name__})
+        with os.fdopen(wr, "w") as f:
+            f.write(out)
+        os._exit(0)
+    os.close(wr)
+    with os.fdopen(rd) as f:
+        data = f.read()
+    _, status = os.waitpid(pid, 0)
+    if not data:
+        sig = os.WTERMSIG(status) if os.WIFSIGNALED(status) else 0
+        raise RuntimeError(f"analysis process died (signal {sig}); killed for using too much memory?" if sig == 9
+                           else f"analysis process died (status {status})")
+    r = json.loads(data)
+    if "error" in r:
+        raise RuntimeError(r["error"])
+    return r
 
 
 def save(db, tid, r):
@@ -155,6 +199,7 @@ def run(dbpath):
         time.sleep(10)
     db = sqlite3.connect(dbpath, timeout=30)
     db.execute("PRAGMA busy_timeout = 30000")
+    import essentia.standard  # noqa: F401  load once here; every per-track child shares it (fork)
     print(f"clidj analyzer v{VERSION}: {dbpath}", flush=True)
     while True:
         rows = db.execute("""SELECT t.id, f.path || '/' || t.relpath, t.bpm, t.key, t.cue_in, t.cue_out FROM tracks t
@@ -166,7 +211,7 @@ def run(dbpath):
         for tid, path, bpm, key, cin, cout in rows:
             t0 = time.time()
             try:
-                r = analyze(path, {"bpm": bpm, "key": key, "cue_in": cin, "cue_out": cout})
+                r = analyze_isolated(path, {"bpm": bpm, "key": key, "cue_in": cin, "cue_out": cout})
             except Exception as e:  # unreadable/corrupt file: record the attempt, keep going
                 print(f"{tid} {path}: failed: {e}", flush=True)
                 r = {}

@@ -35,8 +35,14 @@ duck_level = 0.25                         # music level while you talk
 host = "localhost"                        # same machine by default
 port = 8000
 password = "change-me-source"
-retries = 5
+retries = 5                               # reconnect after 2, 4, 8 ... 60 s, then give up (clidj stream.start)
+# Stream info shown by players and the Icecast directory (Mixxx: Live Broadcasting > Stream info).
 name = "clidj"
+description = ""
+url = ""                                  # website
+genre = ""                                # e.g. "Pop,Rock,EDM"
+public = true                             # list in the Icecast directory, if the server has one
+metadata_format = "$artist - $title"      # now-playing text; also $album. Missing artist/title: just the other
 
 [[outputs]]
 mount = "stream.mp3"

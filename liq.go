@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"text/template"
@@ -30,7 +31,8 @@ func (d *Daemon) writeEngine(path string) error {
 		return err
 	}
 	t, err := template.New("engine").Delims("[[", "]]").Funcs(template.FuncMap{
-		"q": strconv.Quote,
+		"q":    strconv.Quote,
+		"song": songExpr,
 		"f": func(v float64) string {
 			return strconv.FormatFloat(v, 'f', -1, 64) + map[bool]string{true: ".", false: ""}[v == float64(int64(v))]
 		},
@@ -100,4 +102,17 @@ func (d *Daemon) liq(cmd string) (any, error) {
 		out = append(out, sc.Text())
 	}
 	return strings.Join(out, "\n"), nil
+}
+
+var metaVar = regexp.MustCompile(`\$(\w+)`)
+
+// songExpr turns a metadata format like "$artist <-|-> $title" into a Liquidsoap string expression
+// over the metadata m: "" ^ m["artist"] ^ " <-|-> " ^ m["title"].
+func songExpr(format string) string {
+	parts, last := []string{`""`}, 0
+	for _, m := range metaVar.FindAllStringSubmatchIndex(format, -1) {
+		parts = append(parts, strconv.Quote(format[last:m[0]]), "m["+strconv.Quote(format[m[2]:m[3]])+"]")
+		last = m[1]
+	}
+	return strings.Join(append(parts, strconv.Quote(format[last:])), " ^ ")
 }

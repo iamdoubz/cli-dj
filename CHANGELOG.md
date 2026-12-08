@@ -5,6 +5,21 @@ versions follow [Semantic Versioning](https://semver.org/) (pre-1.0: anything ma
 
 ## [Unreleased]
 
+## [0.0.4] - 2026-12-08
+
+### Fixed
+- Analyzer memory: a 1 hour mix peaked at 3.4 GB, now about 1 GB. BPM and key come from the first
+  10 minutes, decoded audio is held once, and each track is analyzed in its own short-lived process
+  so memory goes back to the system after every track.
+
+### Added
+- Stream info like Mixxx's Live Broadcasting settings: `[icecast]` `description`, `url` (website),
+  `genre`, `public`, and `metadata_format` for the now-playing text (`$artist`, `$title`, `$album`;
+  default `$artist - $title`). Stack variables `STATION_DESCRIPTION`, `STATION_URL`, `STATION_GENRE`.
+- Analyzer memory cap: `mem_limit` in the stack (`ANALYZER_MEMORY`, default 2g) and `MemoryMax=2G`
+  in the systemd unit. A track that would need more is logged as failed and skipped; the analyzer
+  keeps going.
+
 ## [0.0.3] - 2026-12-08
 
 ### Added
@@ -52,7 +67,8 @@ First pre-release.
 - Docker images built and pushed by a Gitea workflow on release: releases get `:latest`,
   pre-releases get `:dev`.
 
-[Unreleased]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.3...main
+[Unreleased]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.4...main
+[0.0.4]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.3...v0.0.4
 [0.0.3]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.2...v0.0.3
 [0.0.2]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.1...v0.0.2
 [0.0.1]: https://git.dou.bet/iamdoubz/cli-dj/releases/tag/v0.0.1

@@ -43,7 +43,11 @@ type Config struct {
 		User     string
 		Password string
 		Retries  int
-		Name     string
+		// Stream info, as in Mixxx's Live Broadcasting preferences.
+		Name, Description, Genre string
+		URL                      string // website
+		Public                   bool   // list in the Icecast directory (if the server has one)
+		MetadataFormat           string `toml:"metadata_format"` // now-playing text: $artist, $title, $album
 	}
 	Outputs []struct {
 		Mount   string
@@ -66,6 +70,7 @@ func loadConfig(path string) (*Config, error) {
 	c.EQ.Ceiling = -1
 	c.Voice.Mount, c.Voice.Port, c.Voice.Duck = "live", 8005, 0.25
 	c.Icecast.Host, c.Icecast.Port, c.Icecast.User, c.Icecast.Retries, c.Icecast.Name = "localhost", 8000, "source", 5, "clidj"
+	c.Icecast.Public, c.Icecast.MetadataFormat = true, "$artist - $title"
 	md, err := toml.DecodeFile(path, c)
 	if err != nil {
 		return nil, err
