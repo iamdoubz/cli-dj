@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" width="640" height="320" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="title">cli dj</title>
+  <desc id="desc">cli dj — deejay from your terminal. A terminal window with a spinning vinyl record and equalizer bars.</desc>
+
+  <defs>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff3cac"/>
+      <stop offset="0.5" stop-color="#a45cff"/>
+      <stop offset="1" stop-color="#2bd2ff"/>
+    </linearGradient>
+    <linearGradient id="eq" gradientUnits="userSpaceOnUse" x1="0" y1="285" x2="0" y2="235">
+      <stop offset="0" stop-color="#39ff88"/>
+      <stop offset="0.55" stop-color="#ffd23f"/>
+      <stop offset="1" stop-color="#ff3cac"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="490" cy="178" r="150" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#a45cff" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#a45cff" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="screen">
+      <rect x="10" y="10" width="620" height="300" rx="14"/>
+    </clipPath>
+  </defs>
+
+  <!-- Terminal window -->
+  <rect x="10" y="10" width="620" height="300" rx="14" fill="#0e0f13"/>
+  <g clip-path="url(#screen)">
+    <rect x="10" y="10" width="620" height="36" fill="#17191f"/>
+    <rect x="10" y="46" width="620" height="1" fill="#262932"/>
+    <circle cx="490" cy="178" r="150" fill="url(#glow)"/>
+  </g>
+  <rect x="10.5" y="10.5" width="619" height="299" rx="13.5" fill="none" stroke="#2a2d36"/>
+
+  <!-- Title bar -->
+  <circle cx="34" cy="28" r="6" fill="#ff5f57"/>
+  <circle cx="54" cy="28" r="6" fill="#febc2e"/>
+  <circle cx="74" cy="28" r="6" fill="#28c840"/>
+  <text x="320" y="32.5" text-anchor="middle" fill="#6b7080" font-family="'JetBrains Mono','Fira Code','DejaVu Sans Mono',Menlo,Consolas,monospace" font-size="12.5">cli-dj — ~/music</text>
+
+  <!-- Prompt -->
+  <g font-family="'JetBrains Mono','Fira Code','DejaVu Sans Mono',Menlo,Consolas,monospace" font-size="14">
+    <text x="40" y="96"><tspan fill="#39ff88">❯&#160;</tspan><tspan fill="#8b90a0">cli-dj play --bpm 128</tspan></text>
+  </g>
+
+  <!-- Wordmark -->
+  <text x="38" y="178" font-family="'JetBrains Mono','Fira Code','DejaVu Sans Mono',Menlo,Consolas,monospace" font-size="72" font-weight="800" textLength="258" lengthAdjust="spacingAndGlyphs" fill="#f2f3f7">cli <tspan fill="url(#accent)">dj</tspan></text>
+  <rect x="306" y="124" width="30" height="58" fill="#f2f3f7">
+    <animate attributeName="opacity" values="1;0" dur="1.1s" calcMode="discrete" repeatCount="indefinite"/>
+  </rect>
+
+  <!-- Tagline -->
+  <text x="40" y="214" font-family="'JetBrains Mono','Fira Code','DejaVu Sans Mono',Menlo,Consolas,monospace" font-size="15" fill="#8b90a0">deejay from your terminal</text>
+
+  <!-- Equalizer -->
+  <g fill="url(#eq)">
+    <rect x="40"  y="265" width="14" height="20" rx="2"><animate attributeName="height" values="20;44;14;36;20" dur="1.2s" repeatCount="indefinite"/><animate attributeName="y" values="265;241;271;249;265" dur="1.2s" repeatCount="indefinite"/></rect>
+    <rect x="60"  y="249" width="14" height="36" rx="2"><animate attributeName="height" values="36;16;48;24;36" dur="0.9s" repeatCount="indefinite"/><animate attributeName="y" values="249;269;237;261;249" dur="0.9s" repeatCount="indefinite"/></rect>
+    <rect x="80"  y="241" width="14" height="44" rx="2"><animate attributeName="height" values="44;22;34;12;44" dur="1.4s" repeatCount="indefinite"/><animate attributeName="y" values="241;263;251;273;241" dur="1.4s" repeatCount="indefinite"/></rect>
+    <rect x="100" y="257" width="14" height="28" rx="2"><animate attributeName="height" values="28;46;18;40;28" dur="1.05s" repeatCount="indefinite"/><animate attributeName="y" values="257;239;267;245;257" dur="1.05s" repeatCount="indefinite"/></rect>
+    <rect x="120" y="269" width="14" height="16" rx="2"><animate attributeName="height" values="16;38;26;48;16" dur="1.3s" repeatCount="indefinite"/><animate attributeName="y" values="269;247;259;237;269" dur="1.3s" repeatCount="indefinite"/></rect>
+    <rect x="140" y="245" width="14" height="40" rx="2"><animate attributeName="height" values="40;20;44;14;40" dur="0.95s" repeatCount="indefinite"/><animate attributeName="y" values="245;265;241;271;245" dur="0.95s" repeatCount="indefinite"/></rect>
+    <rect x="160" y="261" width="14" height="24" rx="2"><animate attributeName="height" values="24;42;12;34;24" dur="1.15s" repeatCount="indefinite"/><animate attributeName="y" values="261;243;273;251;261" dur="1.15s" repeatCount="indefinite"/></rect>
+    <rect x="180" y="253" width="14" height="32" rx="2"><animate attributeName="height" values="32;14;40;22;32" dur="1.35s" repeatCount="indefinite"/><animate attributeName="y" values="253;271;245;263;253" dur="1.35s" repeatCount="indefinite"/></rect>
+    <rect x="200" y="267" width="14" height="18" rx="2"><animate attributeName="height" values="18;36;24;46;18" dur="1s" repeatCount="indefinite"/><animate attributeName="y" values="267;249;261;239;267" dur="1s" repeatCount="indefinite"/></rect>
+    <rect x="220" y="259" width="14" height="26" rx="2"><animate attributeName="height" values="26;12;38;20;26" dur="1.25s" repeatCount="indefinite"/><animate attributeName="y" values="259;273;247;265;259" dur="1.25s" repeatCount="indefinite"/></rect>
+    <rect x="240" y="271" width="14" height="14" rx="2"><animate attributeName="height" values="14;30;18;26;14" dur="0.85s" repeatCount="indefinite"/><animate attributeName="y" values="271;255;267;259;271" dur="0.85s" repeatCount="indefinite"/></rect>
+    <rect x="260" y="275" width="14" height="10" rx="2"><animate attributeName="height" values="10;20;8;16;10" dur="1.1s" repeatCount="indefinite"/><animate attributeName="y" values="275;265;277;269;275" dur="1.1s" repeatCount="indefinite"/></rect>
+  </g>
+
+  <!-- Vinyl record -->
+  <g>
+    <animateTransform attributeName="transform" type="rotate" from="0 490 178" to="360 490 178" dur="3.5s" repeatCount="indefinite"/>
+    <circle cx="490" cy="178" r="100" fill="#050507" stroke="#2a2d36" stroke-width="1.5"/>
+    <g fill="none" stroke="#1c1e25" stroke-width="1.2">
+      <circle cx="490" cy="178" r="93"/>
+      <circle cx="490" cy="178" r="86"/>
+      <circle cx="490" cy="178" r="79"/>
+      <circle cx="490" cy="178" r="72"/>
+      <circle cx="490" cy="178" r="65"/>
+      <circle cx="490" cy="178" r="58"/>
+      <circle cx="490" cy="178" r="51"/>
+      <circle cx="490" cy="178" r="44"/>
+    </g>
+    <!-- sheen -->
+    <g fill="none" stroke="#ffffff" stroke-opacity="0.07" stroke-width="34">
+      <path d="M517.4 102.8 A80 80 0 0 1 559.3 138"/>
+      <path d="M462.6 253.2 A80 80 0 0 1 420.7 218"/>
+    </g>
+    <!-- label -->
+    <circle cx="490" cy="178" r="34" fill="url(#accent)"/>
+    <circle cx="490" cy="178" r="26" fill="none" stroke="#ffffff" stroke-opacity="0.25"/>
+    <text x="490" y="166" text-anchor="middle" font-family="'JetBrains Mono','Fira Code','DejaVu Sans Mono',Menlo,Consolas,monospace" font-size="8" font-weight="700" fill="#0e0f13">CLI·DJ</text>
+    <circle cx="490" cy="178" r="4" fill="#0e0f13"/>
+  </g>
+
+  <!-- Tonearm -->
+  <g>
+    <circle cx="600" cy="78" r="15" fill="#1d1f26" stroke="#3a3e4a" stroke-width="1.5"/>
+    <polyline points="600,78 592,168 552,206" fill="none" stroke="#a7acb8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="538" y="200" width="20" height="12" rx="2" fill="#d4d7de" transform="rotate(-43 548 206)"/>
+    <circle cx="600" cy="78" r="6" fill="#a7acb8"/>
+  </g>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpmOTk3MzVmYy0zZmM2LTRmNzEtODMxYy1kNzJmZWUzYmU2MjkAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaH3SRrLfjJDS2LefSPhWlQUAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpiMzE1NTE5OC0zODllLTQ2OTEtOTliOC0xZWMwMDgxNTkzZjdscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNozv/TsJdRM3cawCQv0oJFqwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggCZ1vTtcfmIAmnobX0GfBpqCZQRQ4yx93Iz89whq9l/KkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaAXY9dJAWDZ4l5Pkq35w240AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIHoiyyQEVcWTVR0r3+w9Y06/3wLK7jAl5EXY45eJbzQUZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GR3dZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmY5OTczNWZjLTNmYzYtNGY3MS04MzFjLWQ3MmZlZTNiZTYyOS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjEyYTIzOTVmLTFiNDYtNGQxOS1iZjA0LTgzZWQ4Zjg4MTgxM3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAJnW9O1x+YgCaehtfQZ8GmoJlBFDjLH3cjPz3CGr2X8qJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggwrfqZn1D3Ia4U8th8X9vjCemPZbhMZAA1PkWvSjfdQOiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg/6FNfgCmqF+2SDZuxP1lQj3yGbcz9GGKtviRQwy6aid0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQJOUYs4Geb6xa09Yfgkz/5mTikJ3oHaDiLwrljRq5Z7aEj6ZAzmfdh9hZDcg88fzWVrbplNm/AKyOk8caWHT0Lk=</c2pa:manifest></metadata></svg>
