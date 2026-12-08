@@ -5,6 +5,10 @@ versions follow [Semantic Versioning](https://semver.org/) (pre-1.0: anything ma
 
 ## [Unreleased]
 
+### Added
+- Docs: [use an existing Icecast server](docs/install.md#use-an-existing-icecast-server), without
+  Docker or with the stack minus its Icecast.
+
 ## [0.0.7] - 2026-12-08
 
 ### Changed

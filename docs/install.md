@@ -111,3 +111,54 @@ mounts as on any Linux (`sudo apt install cifs-utils`, then an fstab entry). Tur
 
 `go build` on Windows produces a `clidj.exe`, but it's only useful for development (tests, the TUI
 against a test daemon). To deploy, cross-compile for Linux as above.
+
+## Use an existing Icecast server
+
+clidj is an Icecast source client, like Mixxx or BUTT: it streams to any Icecast you already run,
+on the same machine or elsewhere. Install clidj as above (Linux or Docker) and skip Icecast.
+
+**Config** (`/etc/clidj/clidj.toml`, or the stack's config section in Docker):
+
+```toml
+[icecast]
+host = "localhost"                 # or the server's address
+port = 8000
+user = "source"
+password = "<the server's source-password>"
+name = "My Station"
+
+[[outputs]]
+mount = "clidj.mp3"                # a mount name nothing else uses on that server
+format = "mp3"
+bitrate = 192
+```
+
+**Check on the server:**
+
+1. **Mount names.** Each `[[outputs]]` mount must be free. If Mixxx or another source already streams
+   to `/stream.mp3`, Icecast refuses the second one: pick other names or stop the other source.
+2. **Source limit.** Every output is one source. A stock `icecast.xml` allows two
+   (`<limits><sources>2</sources>`), fewer than clidj's three default outputs: raise it, or keep
+   only the outputs you need.
+3. **Credentials.** `password` is the server's `<source-password>`. If the mounts have their own
+   `<mount><username>`/`<password>`, use those; clidj uses one user and password for all its outputs.
+4. **Remote server.** `host` is its address; the clidj machine must reach that port (firewall).
+5. **Server restarts.** clidj retries 2, 4, 8 ... s and gives up after `retries` (default 5, about a
+   minute). Then `clidj stream.start` (or `t` in the TUI) connects again. Raise `retries` if the
+   server is often down for longer.
+
+**Docker / Portainer with an existing Icecast:** in [deploy/compose.yaml](../deploy/compose.yaml)
+
+- delete the `icecast:` service and the `depends_on: [icecast]` line under `clidj`
+  (`ICECAST_ADMIN_PASSWORD` and `ICECAST_PORT` are then unused);
+- in the config section, set `host` and `port` to the server, `password` to its source password
+  (`ICECAST_SOURCE_PASSWORD`), and the mounts as above;
+- if Icecast runs on the Docker host itself, use `host = "host.docker.internal"` and add to the
+  `clidj` service:
+
+  ```yaml
+      extra_hosts: ["host.docker.internal:host-gateway"]
+  ```
+
+  Icecast must then listen on an address containers can reach (`<bind-address>` 0.0.0.0, or none),
+  not only 127.0.0.1.
