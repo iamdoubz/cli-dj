@@ -53,14 +53,17 @@ type Track struct {
 	Title, Artist, Album string
 	Duration, LUFS       sql.NullFloat64
 	CueIn, CueOut        sql.NullFloat64
+	Beats                [4]float64 // intro bpm, intro beat, outro bpm, outro beat; 0 = not analyzed
 }
 
 func (d *Daemon) track(id int64) (*Track, error) {
 	t := &Track{ID: id}
 	var dir, rel string
 	err := d.db.QueryRow(`SELECT f.path, t.relpath, coalesce(t.title,''), coalesce(t.artist,''), coalesce(t.album,''),
-		t.duration, t.lufs, t.cue_in, t.cue_out FROM tracks t JOIN folders f ON f.id = t.folder_id WHERE t.id = ?`, id).
-		Scan(&dir, &rel, &t.Title, &t.Artist, &t.Album, &t.Duration, &t.LUFS, &t.CueIn, &t.CueOut)
+		t.duration, t.lufs, t.cue_in, t.cue_out, coalesce(t.intro_bpm,0), coalesce(t.intro_beat,0), coalesce(t.outro_bpm,0),
+		coalesce(t.outro_beat,0) FROM tracks t JOIN folders f ON f.id = t.folder_id WHERE t.id = ?`, id).
+		Scan(&dir, &rel, &t.Title, &t.Artist, &t.Album, &t.Duration, &t.LUFS, &t.CueIn, &t.CueOut,
+			&t.Beats[0], &t.Beats[1], &t.Beats[2], &t.Beats[3])
 	t.Path = dir + "/" + rel
 	return t, err
 }

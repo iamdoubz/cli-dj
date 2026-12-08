@@ -23,6 +23,8 @@ type Config struct {
 		Fallback       string  // playlist:<name> | track:<path> | stop
 		Crossfade      float64 `toml:"crossfade_seconds"`
 		LoudnessTarget float64 `toml:"loudness_target"`
+		Beatmatch      int     `toml:"beatmatch_beats"` // transition length in beats; 0 = crossfade only
+		MaxBpmDiff     float64 `toml:"max_bpm_diff"`    // beatmatch only when tempos differ by less (0.04 = 4 %)
 	}
 	EQ struct {
 		Low, Mid, High float64
@@ -59,6 +61,8 @@ func loadConfig(path string) (*Config, error) {
 	c.Playback.Fallback = "stop"
 	c.Playback.Crossfade = 6
 	c.Playback.LoudnessTarget = -14
+	c.Playback.Beatmatch = 32
+	c.Playback.MaxBpmDiff = 0.04
 	c.EQ.Ceiling = -1
 	c.Voice.Mount, c.Voice.Port, c.Voice.Duck = "live", 8005, 0.25
 	c.Icecast.Host, c.Icecast.Port, c.Icecast.User, c.Icecast.Retries, c.Icecast.Name = "localhost", 8000, "source", 5, "clidj"
@@ -83,6 +87,9 @@ func loadConfig(path string) (*Config, error) {
 	}
 	if c.Playback.Crossfade <= 0 {
 		return nil, fmt.Errorf("crossfade_seconds must be > 0")
+	}
+	if c.Playback.Beatmatch < 0 || c.Playback.MaxBpmDiff < 0 || c.Playback.MaxBpmDiff > 0.2 {
+		return nil, fmt.Errorf("beatmatch_beats must be >= 0 and max_bpm_diff between 0 and 0.2")
 	}
 	return c, nil
 }

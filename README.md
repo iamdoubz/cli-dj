@@ -1,10 +1,11 @@
 # clidj
 
-A headless DJ for internet radio: it plays your library to Icecast with crossfades, loudness
+A headless DJ for internet radio: it plays your library to Icecast with beatmatched or crossfaded
+transitions (tempo ramp with keylock, needs the analyzer's beat anchors), loudness
 normalization, a master EQ, a limiter and voice-over, controlled from the command line.
 Not a music player, not a Mixxx replacement, never writes to your music. See [PLAN.md](PLAN.md).
 
-Status: **Phases 1, 2 and 4** (MVP, analyzer, TUI). Beatmatching (Phase 3) comes next.
+Status: **Phases 1–4** (MVP, analyzer, beatmatch, TUI).
 
 ## Run
 

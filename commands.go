@@ -142,6 +142,11 @@ type Plan struct {
 	Title  string  `json:"title"`
 	Artist string  `json:"artist"`
 	Album  string  `json:"album"`
+	// Local beat anchors (PLAN.md section 12), for beatmatching; 0 = unknown -> plain crossfade.
+	BpmIn   float64 `json:"bpm_in"`
+	BeatIn  float64 `json:"beat_in"`
+	BpmOut  float64 `json:"bpm_out"`
+	BeatOut float64 `json:"beat_out"`
 }
 
 // cmdNext is called by Liquidsoap ~20 s before it needs the next track. id 0 = nothing to play.
@@ -157,7 +162,8 @@ func (d *Daemon) cmdNext(Req) (any, error) {
 		if err == nil {
 			if _, err = os.Stat(t.Path); err == nil {
 				d.p.Handed = id
-				pl := Plan{ID: id, Path: t.Path, CueIn: t.CueIn.Float64, CueOut: t.CueOut.Float64, Title: t.Title, Artist: t.Artist, Album: t.Album}
+				pl := Plan{ID: id, Path: t.Path, CueIn: t.CueIn.Float64, CueOut: t.CueOut.Float64, Title: t.Title, Artist: t.Artist, Album: t.Album,
+					BpmIn: t.Beats[0], BeatIn: t.Beats[1], BpmOut: t.Beats[2], BeatOut: t.Beats[3]}
 				if t.LUFS.Valid { // ponytail: unanalyzed tracks play at 0 dB until the Phase 2 analyzer covers them
 					pl.Gain = math.Max(-20, math.Min(10, d.cfg.Playback.LoudnessTarget-t.LUFS.Float64))
 				}
@@ -217,10 +223,14 @@ func writeAtomic(path string, b []byte) {
 }
 
 func (d *Daemon) cmdSkip(Req) (any, error) {
+	out, err := d.liq("clidj.skip")
+	if err != nil || out != "ok" { // "busy": a transition is already under way
+		return out, err
+	}
 	d.mu.Lock()
 	d.p.Skipped = true
 	d.mu.Unlock()
-	return d.liq("clidj.skip")
+	return out, nil
 }
 
 func (d *Daemon) cmdStatus(Req) (any, error) {
