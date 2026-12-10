@@ -1,6 +1,8 @@
 package main
 
 import (
+	"image"
+	"image/color"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -155,5 +157,38 @@ func TestTUIRender(t *testing.T) {
 	}
 	if m.mode != "search" || m.input != "daft" || !m.typing {
 		t.Fatalf("search input: mode %s input %q", m.mode, m.input)
+	}
+}
+
+// A cover, red on top and blue below, draws as ▀ red-on-blue and sits at the right of the header.
+func TestTUIArt(t *testing.T) {
+	img := image.NewRGBA(image.Rect(0, 0, 40, 40))
+	for y := range 40 {
+		for x := range 40 {
+			img.Set(x, y, map[bool]color.Color{true: color.RGBA{255, 0, 0, 255}, false: color.RGBA{0, 0, 255, 255}}[y < 20])
+		}
+	}
+	rows := halfBlocks(img, artRows)
+	if len(rows) != artRows || !strings.Contains(rows[0], "38;2;255;0;0m\x1b[48;2;255;0;0m▀") ||
+		!strings.Contains(rows[artRows-1], "38;2;0;0;255m\x1b[48;2;0;0;255m▀") {
+		t.Fatalf("halfBlocks: %q", rows)
+	}
+	if got := ansi.ReplaceAllString(rows[0], ""); got != strings.Repeat("▀", 2*artRows) {
+		t.Fatalf("width: %q", got)
+	}
+	m := &tui{mode: "main", w: 100, h: 30, art: rows}
+	m.st.Playing = &struct {
+		ID                   int64
+		Artist, Title, Album string
+		Position, Duration   float64
+	}{1, "A", "B", "C", 0, 10}
+	lines := strings.Split(ansi.ReplaceAllString(m.View().Content, ""), "\n")
+	for i := range artRows {
+		if l := []rune(lines[i]); len(l) != 100 || string(l[100-2*artRows:]) != strings.Repeat("▀", 2*artRows) {
+			t.Fatalf("line %d: %q", i, lines[i])
+		}
+	}
+	if strings.Contains(lines[artRows], "▀") {
+		t.Fatalf("cover runs past the header: %q", lines[artRows])
 	}
 }

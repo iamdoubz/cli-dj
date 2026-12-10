@@ -1,8 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"image"
+	_ "image/jpeg"
+	_ "image/png"
+	"strconv"
 	"strings"
 	"time"
 
@@ -47,8 +52,12 @@ type tui struct {
 	flash   string
 	err     string
 	w, h    int
-	shuffle bool // for play.playlist
+	shuffle bool     // for play.playlist
+	artID   int64    // track whose cover is in art
+	art     []string // cover drawn as artRows lines, top right; nil if none
 }
+
+const artRows = 7 // cover height in lines (2*artRows cells wide); the header is at least this tall while playing
 
 type tickMsg struct{}
 type dataMsg struct {
@@ -60,6 +69,10 @@ type listMsg struct {
 	mode string
 	list []string
 	err  error
+}
+type artMsg struct {
+	id   int64
+	rows []string
 }
 type doneMsg struct {
 	text string
@@ -86,6 +99,52 @@ func (m *tui) poll() tea.Cmd {
 		}
 		return d
 	}
+}
+
+// fetchArt gets a track's cover from the daemon and draws it; no cover or not an image: no rows.
+func (m *tui) fetchArt(id int64) tea.Cmd {
+	return func() tea.Msg {
+		raw, err := call(m.sock, Req{Cmd: "track.art", Args: []string{strconv.FormatInt(id, 10)}})
+		var b []byte
+		if err != nil || json.Unmarshal(raw, &b) != nil {
+			return artMsg{id: id}
+		}
+		img, _, err := image.Decode(bytes.NewReader(b))
+		if err != nil {
+			return artMsg{id: id}
+		}
+		return artMsg{id, halfBlocks(img, artRows)}
+	}
+}
+
+// halfBlocks draws img in rows lines of 2*rows cells. Each cell is ▀: the top pixel is its 24-bit
+// foreground, the bottom one its background, so a square cover stays square. Pixels are box averages.
+func halfBlocks(img image.Image, rows int) []string {
+	n := 2 * rows
+	sum := make([][4]uint64, n*n) // r, g, b, count
+	bd := img.Bounds()
+	for y := bd.Min.Y; y < bd.Max.Y; y++ {
+		for x := bd.Min.X; x < bd.Max.X; x++ {
+			r, g, b, _ := img.At(x, y).RGBA()
+			p := &sum[(y-bd.Min.Y)*n/bd.Dy()*n+(x-bd.Min.X)*n/bd.Dx()]
+			p[0], p[1], p[2], p[3] = p[0]+uint64(r>>8), p[1]+uint64(g>>8), p[2]+uint64(b>>8), p[3]+1
+		}
+	}
+	px := func(i int) (uint64, uint64, uint64) {
+		c := max(sum[i][3], 1) // a cover under n pixels leaves gaps: black
+		return sum[i][0] / c, sum[i][1] / c, sum[i][2] / c
+	}
+	out := make([]string, rows)
+	for r := range rows {
+		var s strings.Builder
+		for c := range n {
+			tr, tg, tb := px(2*r*n + c)
+			br, bg, bb := px((2*r+1)*n + c)
+			fmt.Fprintf(&s, "\x1b[38;2;%d;%d;%dm\x1b[48;2;%d;%d;%dm▀", tr, tg, tb, br, bg, bb)
+		}
+		out[r] = s.String() + reset
+	}
+	return out
 }
 
 // send runs a command and reports its result in the footer.
@@ -149,7 +208,22 @@ func (m *tui) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 		m.cur = min(m.cur, max(0, len(m.list)-1))
-		return m, tea.Tick(time.Second, func(time.Time) tea.Msg { return tickMsg{} })
+		tick := tea.Tick(time.Second, func(time.Time) tea.Msg { return tickMsg{} })
+		var id int64
+		if m.st.Playing != nil && msg.err == nil {
+			id = m.st.Playing.ID
+		}
+		if id != m.artID { // a new track (or none): fetch its cover once
+			m.artID, m.art = id, nil
+			if id != 0 {
+				return m, tea.Batch(tick, m.fetchArt(id))
+			}
+		}
+		return m, tick
+	case artMsg:
+		if msg.id == m.artID {
+			m.art = msg.rows
+		}
 	case listMsg:
 		if msg.err != nil {
 			m.flash = red + msg.err.Error() + reset
@@ -403,6 +477,16 @@ func (m *tui) View() tea.View {
 	line(dim + fmt.Sprintf("  repeat %s · %s · ", m.st.Repeat, ctx) + reset + "EQ " + eq + dim + fmt.Sprintf("· duck %.2f", m.st.Duck) + reset)
 	line(dim + "  transition: " + m.st.Transition + reset)
 	line("")
+	if len(m.art) > 0 && w >= 70 { // cover in the top right, beside the header lines
+		hdr := strings.Split(strings.TrimSuffix(b.String(), "\n"), "\n")
+		b.Reset()
+		for i, l := range hdr {
+			if i < len(m.art) {
+				l = pad(l, w-2*artRows-1) + " " + m.art[i]
+			}
+			b.WriteString(l + "\n")
+		}
+	}
 
 	title := map[string]string{"main": "Up next", "eq": "Up next", "search": "Search", "playlists": "Playlists", "playlist": "Playlist: " + m.pl, "history": "History (7 days)", "help": "Keys"}[m.mode]
 	line(bold + "── " + title + " " + strings.Repeat("─", max(0, w-len(title)-5)) + reset)
@@ -454,7 +538,16 @@ func (m *tui) View() tea.View {
 }
 
 // fit cuts s to w visible runes; ANSI escape sequences pass through and don't count.
-func fit(s string, w int) string {
+func fit(s string, w int) string { s, _ = fitN(s, w); return s }
+
+// pad is fit, then spaces up to w visible runes.
+func pad(s string, w int) string {
+	s, n := fitN(s, w)
+	return s + strings.Repeat(" ", w-n)
+}
+
+// fitN is fit, also returning the visible width.
+func fitN(s string, w int) (string, int) {
 	var out strings.Builder
 	n, esc := 0, false
 	for _, r := range s {
@@ -471,7 +564,7 @@ func fit(s string, w int) string {
 			n++
 		}
 	}
-	return out.String() + reset
+	return out.String() + reset, n
 }
 
 var footer = map[string]string{

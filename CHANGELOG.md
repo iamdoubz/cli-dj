@@ -8,6 +8,7 @@ versions follow [Semantic Versioning](https://semver.org/) (pre-1.0: anything ma
 ### Added
 - Now-playing cover: `now-playing.jpg` (or `.png`) next to the now-playing file, named in its new
   `art` field (`""` if none). The track's embedded picture, else `cover.*` or `folder.*` in its folder.
+- TUI: the current track's cover in the top right (terminals 70+ columns wide, 24-bit color).
 
 ## [0.0.8] - 2026-12-08
 

@@ -76,6 +76,7 @@ var commands = map[string]func(d *Daemon, r Req) (any, error){
 	"history":             (*Daemon).cmdHistory,
 	"analyze.status":      (*Daemon).cmdAnalyzeStatus,
 	"analyze.redo":        (*Daemon).cmdAnalyzeRedo,
+	"track.art":           (*Daemon).cmdTrackArt, // for the TUI: cover image bytes (base64 in JSON), null if none
 }
 
 func (d *Daemon) serve(sock string) error {
@@ -226,6 +227,18 @@ func writeAtomic(path string, b []byte) {
 	if err := os.WriteFile(tmp, b, 0o644); err == nil {
 		os.Rename(tmp, path)
 	}
+}
+
+func (d *Daemon) cmdTrackArt(r Req) (any, error) {
+	id, err := strconv.ParseInt(arg(r, 0), 10, 64)
+	if err != nil {
+		return nil, err
+	}
+	t, err := d.track(id)
+	if err != nil {
+		return nil, err
+	}
+	return coverArt(t.Path), nil
 }
 
 // writeArt writes the cover next to the now-playing file (now-playing.jpg or .png, by content),
