@@ -5,6 +5,8 @@ versions follow [Semantic Versioning](https://semver.org/) (pre-1.0: anything ma
 
 ## [Unreleased]
 
+## [0.0.9] - 2026-12-10
+
 ### Added
 - Now-playing cover: `now-playing.jpg` (or `.png`) next to the now-playing file, named in its new
   `art` field (`""` if none). The track's embedded picture, else `cover.*` or `folder.*` in its folder.
@@ -109,7 +111,8 @@ First pre-release.
 - Docker images built and pushed by a Gitea workflow on release: releases get `:latest`,
   pre-releases get `:dev`.
 
-[Unreleased]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.8...main
+[Unreleased]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.9...main
+[0.0.9]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.8...v0.0.9
 [0.0.8]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.7...v0.0.8
 [0.0.7]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.6...v0.0.7
 [0.0.6]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.5...v0.0.6
