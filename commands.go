@@ -194,6 +194,7 @@ func (d *Daemon) cmdEvent(r Req) (any, error) {
 	case "idle":
 		d.p.Current = 0
 		d.savePlayer()
+		writeArt(d.cfg.Daemon.NowPlaying, nil)
 		writeAtomic(d.cfg.Daemon.NowPlaying, []byte("{}"))
 		return "ok", nil
 	case "started":
@@ -211,8 +212,9 @@ func (d *Daemon) cmdEvent(r Req) (any, error) {
 	}
 	d.advance(id)
 	if t, err := d.track(id); err == nil {
+		art := writeArt(d.cfg.Daemon.NowPlaying, coverArt(t.Path)) // before the JSON that names it
 		b, _ := json.Marshal(map[string]any{"title": t.Title, "artist": t.Artist, "album": t.Album,
-			"duration": math.Round(t.Duration.Float64*10) / 10, "started_at": now})
+			"duration": math.Round(t.Duration.Float64*10) / 10, "started_at": now, "art": art})
 		writeAtomic(d.cfg.Daemon.NowPlaying, b)
 		log.Printf("now playing: %s - %s", t.Artist, t.Title)
 	}
@@ -224,6 +226,26 @@ func writeAtomic(path string, b []byte) {
 	if err := os.WriteFile(tmp, b, 0o644); err == nil {
 		os.Rename(tmp, path)
 	}
+}
+
+// writeArt writes the cover next to the now-playing file (now-playing.jpg or .png, by content),
+// removes the other one, and returns its file name for the JSON. No cover: removes both, returns "".
+func writeArt(nowPlaying string, b []byte) string {
+	base := strings.TrimSuffix(nowPlaying, filepath.Ext(nowPlaying))
+	ext := ".jpg"
+	if len(b) > 3 && string(b[:4]) == "\x89PNG" {
+		ext = ".png"
+	}
+	for _, e := range []string{".jpg", ".png"} {
+		if b == nil || e != ext {
+			os.Remove(base + e)
+		}
+	}
+	if b == nil {
+		return ""
+	}
+	writeAtomic(base+ext, b)
+	return filepath.Base(base + ext)
 }
 
 func (d *Daemon) cmdSkip(Req) (any, error) {

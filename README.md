@@ -47,7 +47,10 @@ clidj transition crossfade | beatmatch | toggle   # also beats=16 crossfade=8; f
 ```
 
 `clidj help` lists every command. The now-playing file (`now_playing_file`) holds
-`{"title","artist","album","duration","started_at"}` for the current track, `{}` when idle.
+`{"title","artist","album","duration","started_at","art"}` for the current track, `{}` when idle.
+`art` names the cover written next to it (`now-playing.jpg` or `.png`; `""` if none): the track's
+embedded picture, else `cover.*` or `folder.*` (jpg/png) in its folder. Add `?` + `started_at` to
+its URL so browsers don't show a cached cover.
 
 **Voice-over:** point BUTT or a phone app at clidj's port 8005 (mount `live`, user `source`,
 password from `[voice]`), not at Icecast. The music ducks while you talk.

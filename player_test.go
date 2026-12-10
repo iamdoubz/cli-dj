@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"net"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -131,5 +132,37 @@ func TestTransition(t *testing.T) {
 	}
 	if out, _ := d.cmdTransition(Req{}); out != "beatmatch 16 beats (crossfade 8 s when it can't)" || len(got) != 0 {
 		t.Fatalf("query: %q, sent %d", out, len(got))
+	}
+}
+
+// Cover: embedded picture first, else Folder.JPG; written as now-playing.jpg/.png, the other removed.
+func TestCoverArt(t *testing.T) {
+	dir := t.TempDir()
+	body := append([]byte("\x00image/png\x00\x03\x00"), "\x89PNG-embedded"...)
+	frame := append([]byte{'A', 'P', 'I', 'C', 0, 0, 0, byte(len(body)), 0, 0}, body...)
+	hdr := []byte{'I', 'D', '3', 3, 0, 0, 0, 0, 0, byte(len(frame))}
+	os.WriteFile(filepath.Join(dir, "a.mp3"), append(append(hdr, frame...), make([]byte, 64)...), 0o644)
+	os.WriteFile(filepath.Join(dir, "b.mp3"), make([]byte, 64), 0o644)
+	if got := string(coverArt(filepath.Join(dir, "b.mp3"))); got != "" {
+		t.Fatalf("no art: %q", got)
+	}
+	os.WriteFile(filepath.Join(dir, "Folder.JPG"), []byte("jpeg-folder"), 0o644)
+	if got := string(coverArt(filepath.Join(dir, "a.mp3"))); got != "\x89PNG-embedded" {
+		t.Fatalf("embedded: %q", got)
+	}
+	if got := string(coverArt(filepath.Join(dir, "b.mp3"))); got != "jpeg-folder" {
+		t.Fatalf("folder fallback: %q", got)
+	}
+
+	np := filepath.Join(dir, "now-playing.json")
+	exists := func(n string) bool { _, err := os.Stat(filepath.Join(dir, n)); return err == nil }
+	if writeArt(np, []byte("\x89PNG...")) != "now-playing.png" || !exists("now-playing.png") {
+		t.Fatal("png not written")
+	}
+	if writeArt(np, []byte("jpeg")) != "now-playing.jpg" || !exists("now-playing.jpg") || exists("now-playing.png") {
+		t.Fatal("jpg not written or png left behind")
+	}
+	if writeArt(np, nil) != "" || exists("now-playing.jpg") {
+		t.Fatal("no art: jpg left behind")
 	}
 }

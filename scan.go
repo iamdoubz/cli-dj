@@ -191,6 +191,33 @@ func readTags(p string) [4]string {
 	return t
 }
 
+// coverArt returns the track's cover image: its embedded picture, else cover.* or folder.*
+// (jpg/jpeg/png, any case) in its folder. nil if none.
+// ponytail: read on each track start, not stored in the db; covers stay with the music.
+func coverArt(p string) []byte {
+	if f, err := os.Open(p); err == nil {
+		m, err := tag.ReadFrom(f)
+		f.Close()
+		if err == nil && m.Picture() != nil && len(m.Picture().Data) > 0 {
+			return m.Picture().Data
+		}
+	}
+	dir := filepath.Dir(p)
+	ents, _ := os.ReadDir(dir)
+	for _, want := range []string{"cover", "folder"} {
+		for _, e := range ents {
+			n := strings.ToLower(e.Name())
+			ext := filepath.Ext(n)
+			if strings.TrimSuffix(n, ext) == want && (ext == ".jpg" || ext == ".jpeg" || ext == ".png") {
+				if b, err := os.ReadFile(filepath.Join(dir, e.Name())); err == nil {
+					return b
+				}
+			}
+		}
+	}
+	return nil
+}
+
 // scanSchedule runs each folder's scans: startup and interval folders at startup, interval ones again
 // every interval. Manual folders only scan on `clidj scan`.
 func (d *Daemon) scanSchedule() {
