@@ -5,6 +5,10 @@ versions follow [Semantic Versioning](https://semver.org/) (pre-1.0: anything ma
 
 ## [Unreleased]
 
+### Added
+- Docker: the command socket is in the `clidj-run` volume, so another container (e.g. a website)
+  can send commands. See [docs/install.md](docs/install.md#send-commands-from-another-container-eg-a-website).
+
 ## [0.0.9] - 2026-12-10
 
 ### Added

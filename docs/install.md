@@ -112,6 +112,48 @@ mounts as on any Linux (`sudo apt install cifs-utils`, then an fstab entry). Tur
 `go build` on Windows produces a `clidj.exe`, but it's only useful for development (tests, the TUI
 against a test daemon). To deploy, cross-compile for Linux as above.
 
+## Send commands from another container (e.g. a website)
+
+The Docker stack puts clidj's command socket in the `clidj-run` volume. Any container on the same
+Docker host can mount it and send the same commands as the CLI, one JSON line each:
+`{"cmd":"skip"}`, `{"cmd":"next.set","args":["1234"]}`. The answer is one JSON line too:
+`{"ok":true,"data":"ok"}` (`skip` answers `"busy"` while a transition is under way).
+
+```yaml
+services:
+  web:
+    volumes:
+      - clidj-run:/run/clidj
+volumes:
+  clidj-run:
+    external: true
+```
+
+The socket is read/write for clidj's group (`PGID`, default 101) only. The web server's user must be
+in that group. PHP-FPM and Apache workers only get the groups listed for their user in `/etc/group`
+(compose's `group_add` doesn't reach them), so add it in the web image:
+
+```dockerfile
+RUN groupadd -g 101 clidj && usermod -aG clidj www-data   # Alpine: addgroup -g 101 clidj && addgroup www-data clidj
+```
+
+PHP:
+
+```php
+function clidj(string $cmd, array $args = []): array {
+    $s = @stream_socket_client('unix:///run/clidj/clidj.sock', $errno, $err, 3);
+    if (!$s) return ['ok' => false, 'error' => "clidj not reachable: $err"];
+    stream_set_timeout($s, 30);
+    fwrite($s, json_encode(['cmd' => $cmd, 'args' => $args]) . "\n");
+    $line = fgets($s);
+    fclose($s);
+    return $line ? json_decode($line, true) : ['ok' => false, 'error' => 'no answer'];
+}
+```
+
+Anyone who can reach the page that calls it controls the stream: check who is asking (e.g. local
+network only) in the endpoint itself, not just by hiding the button.
+
 ## Use an existing Icecast server
 
 clidj is an Icecast source client, like Mixxx or BUTT: it streams to any Icecast you already run,

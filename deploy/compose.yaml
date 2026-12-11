@@ -26,6 +26,7 @@ services:
       - ${MUSIC_DIR:-/mnt/Plex}:/music:ro   # host folder (e.g. your NAS mount); read-only
       - data:/data        # database, now-playing.json, generated engine script. Or a host folder:
                           # /srv/clidj:/data (absolute path, owned by PUID:PGID), same in analyzer
+      - run:/run/clidj    # command socket: other containers (e.g. a website) mount clidj-run to send commands
     ports: ["${VOICE_PORT:-8005}:8005"]   # voice-over (BUTT / phone app), mount "live"
     depends_on: [icecast]
     restart: unless-stopped
@@ -46,6 +47,8 @@ services:
 
 volumes:
   data:
+  run:
+    name: clidj-run   # fixed name, so another stack can mount it as an external volume
 
 configs:
   clidj:   # the whole clidj config; edit here, then "Update the stack"
