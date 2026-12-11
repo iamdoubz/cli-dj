@@ -5,6 +5,8 @@ versions follow [Semantic Versioning](https://semver.org/) (pre-1.0: anything ma
 
 ## [Unreleased]
 
+## [0.0.10] - 2026-12-11
+
 ### Added
 - Docker: the command socket is in the `clidj-run` volume, so another container (e.g. a website)
   can send commands. See [docs/install.md](docs/install.md#send-commands-from-another-container-eg-a-website).
@@ -115,7 +117,8 @@ First pre-release.
 - Docker images built and pushed by a Gitea workflow on release: releases get `:latest`,
   pre-releases get `:dev`.
 
-[Unreleased]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.9...main
+[Unreleased]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.10...main
+[0.0.10]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.9...v0.0.10
 [0.0.9]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.8...v0.0.9
 [0.0.8]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.7...v0.0.8
 [0.0.7]: https://git.dou.bet/iamdoubz/cli-dj/compare/v0.0.6...v0.0.7
