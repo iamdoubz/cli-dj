@@ -53,6 +53,7 @@ Edit `/etc/clidj/clidj.toml`:
 - `[daemon]`: `db = "/var/lib/clidj/clidj.db"`, `now_playing_file = "/var/lib/clidj/now-playing.json"`
   (keep `socket = "/run/clidj/clidj.sock"`).
 - `[[folders]]`: `path` = your music folder (e.g. a NAS mount such as `/mnt/Plex`), `scan = "interval"` for NAS shares.
+  More than one folder: see [Several music folders](#several-music-folders).
 - `[icecast]`: host, port, source password. `[voice]`: password.
 
 **3. Service.**
@@ -111,6 +112,46 @@ mounts as on any Linux (`sudo apt install cifs-utils`, then an fstab entry). Tur
 
 `go build` on Windows produces a `clidj.exe`, but it's only useful for development (tests, the TUI
 against a test daemon). To deploy, cross-compile for Linux as above.
+
+## Several music folders
+
+clidj takes any number of `[[folders]]`, e.g. a NAS share and a local disk. All of them make one
+library: search, `play.library`, smart playlists and mix mode see every folder; `play.folder <dir>`
+plays one. Each folder has its own scan schedule.
+
+```toml
+[[folders]]
+path = "/music"          # NAS
+scan = "interval"
+interval = "6h"
+
+[[folders]]
+path = "/music-local"    # local disk: cheap to rescan
+scan = "interval"
+interval = "1h"
+```
+
+Don't put one folder inside another (e.g. `/music` and `/music/local`): their tracks would overlap.
+
+**Linux (systemd):** add the block with the folder's real path to `/etc/clidj/clidj.toml`, then
+`sudo systemctl restart clidj`. The service can already read the whole filesystem. The analyzer finds
+the new tracks in the database by itself.
+
+**Docker / Portainer:** a folder must be mounted into the containers before clidj can see it. In
+[deploy/compose.yaml](../deploy/compose.yaml), add the mount to **both** `clidj` and `analyzer`, at the
+same container path (the analyzer opens files by the path clidj stored), and the block above to the
+config at the bottom of the file:
+
+```yaml
+    volumes:
+      - ${MUSIC_DIR:-/mnt/Plex}:/music:ro
+      - /path/on/host/music:/music-local:ro   # in clidj AND analyzer
+```
+
+Then update the stack. clidj registers new folders at startup and scans them on schedule; to scan one
+now: `clidj scan /music-local` (Docker: `docker exec <stack>-clidj-1 clidj scan /music-local`). The folder
+must be on the Docker host: music on another computer has to be shared and mounted on the host first,
+like the NAS.
 
 ## Send commands from another container (e.g. a website)
 
