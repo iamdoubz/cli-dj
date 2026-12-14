@@ -31,7 +31,7 @@ Liquidsoap script from it.
 ## Use
 
 `clidj tui` opens the terminal UI: now playing, up next, L = play the whole library, search (enter = play next, a = queue),
-playlists (open, play, create, + adds from search, K/J reorder, x remove), history, live EQ, b beatmatch/crossfade, on/off air, voice duck. Quitting it doesn't stop the stream.
+playlists (open, play, create, + adds from search, K/J reorder, x remove; M mix on/off), history, live EQ, b beatmatch/crossfade, on/off air, voice duck. Quitting it doesn't stop the stream.
 
 ![clidj tui](docs/imgs/tui.png)
 
@@ -39,6 +39,8 @@ playlists (open, play, create, + adds from search, K/J reorder, x remove), histo
 clidj scan                                   # first scan of the folders in the config
 clidj import.mixxx mixxxdb.sqlite map=/home/me/Music/=/music/   # BPM, key, loudness, cues, playlists, history
 clidj play.playlist Pop shuffle=on
+clidj playlist.smart Warmup genre=house bpm=118..124 notplayed=3d   # rule-based, stays current
+clidj play.playlist Warmup mix=on            # mix: harmonic neighbours (Camelot) at close tempos
 clidj library.search daft punk              # -> ids
 clidj next.set 1234                          # play this next
 clidj skip | status | history | repeat all

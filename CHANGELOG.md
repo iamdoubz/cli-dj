@@ -5,6 +5,16 @@ versions follow [Semantic Versioning](https://semver.org/) (pre-1.0: anything ma
 
 ## [Unreleased]
 
+### Added
+- Smart playlists: `clidj playlist.smart <name> genre=house bpm=118..124 key=8A,9A notplayed=3d`.
+  The tracks come from the rule each time it plays, so new and re-analyzed tracks join on their own.
+  Fields: `genre` `artist` `album` `title` (contains; `a,b` = either), `bpm` `lufs` `duration` `plays`
+  (number or range `lo..hi`), `key` (Camelot or note names), `notplayed` (`3d`, `12h`). Run it again to
+  change the rule. Listed as `Name (smart, n)`; adding, removing or moving tracks is refused.
+- Mix mode: `play.playlist|play.folder|play.library ... mix=on` orders the tracks so each one follows a
+  harmonic neighbour (Camelot) at a close tempo, from a new shuffled start every lap. TUI: `M` toggles it
+  for `P` and `L`. Tracks without BPM or key (not analyzed yet) land where they cost least.
+
 ## [0.0.10] - 2026-12-11
 
 ### Added

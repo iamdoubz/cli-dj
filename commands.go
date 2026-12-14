@@ -59,6 +59,7 @@ var commands = map[string]func(d *Daemon, r Req) (any, error){
 	"playlist.list":       (*Daemon).cmdPlaylistList,
 	"playlist.show":       (*Daemon).cmdPlaylistShow,
 	"playlist.create":     (*Daemon).cmdPlaylistCreate,
+	"playlist.smart":      (*Daemon).cmdPlaylistSmart,
 	"playlist.delete":     (*Daemon).cmdPlaylistDelete,
 	"playlist.add":        (*Daemon).cmdPlaylistAdd,
 	"playlist.remove":     (*Daemon).cmdPlaylistRemove,
@@ -291,7 +292,7 @@ func (d *Daemon) cmdStatus(Req) (any, error) {
 		s["scan"] = sc
 	}
 	if d.p.Ctx.Kind != "" {
-		s["context"] = fmt.Sprintf("%s %s (%d/%d, shuffle %v)", d.p.Ctx.Kind, d.p.Ctx.Name, d.p.Ctx.Pos, len(d.p.ids), d.p.Ctx.Shuffle)
+		s["context"] = fmt.Sprintf("%s %s (%d/%d, shuffle %v, mix %v)", d.p.Ctx.Kind, d.p.Ctx.Name, d.p.Ctx.Pos, len(d.p.ids), d.p.Ctx.Shuffle, d.p.Ctx.Mix)
 	}
 	if t, err := d.track(d.p.Current); err == nil {
 		s["playing"] = map[string]any{"id": t.ID, "artist": t.Artist, "title": t.Title, "album": t.Album,
@@ -360,7 +361,8 @@ func (d *Daemon) cmdQueueList(Req) (any, error) {
 }
 
 func (d *Daemon) play(r Req, kind string) (any, error) {
-	c := Ctx{Kind: kind, Name: arg(r, 0), Shuffle: r.Opts["shuffle"] == "on" || r.Opts["shuffle"] == "true", Seed: rand.Uint64()}
+	on := func(k string) bool { return r.Opts[k] == "on" || r.Opts[k] == "true" }
+	c := Ctx{Kind: kind, Name: arg(r, 0), Shuffle: on("shuffle"), Mix: on("mix"), Seed: rand.Uint64()}
 	if kind != "library" && c.Name == "" {
 		return nil, fmt.Errorf("give a %s name", kind)
 	}
@@ -375,7 +377,7 @@ func (d *Daemon) play(r Req, kind string) (any, error) {
 	defer d.mu.Unlock()
 	d.p.Ctx, d.p.ids = c, got
 	d.changed()
-	return fmt.Sprintf("playing %s %s: %d tracks (after the %d queued); shuffle %v", kind, c.Name, len(got), len(d.p.Queue), c.Shuffle), nil
+	return fmt.Sprintf("playing %s %s: %d tracks (after the %d queued); shuffle %v, mix %v", kind, c.Name, len(got), len(d.p.Queue), c.Shuffle, c.Mix), nil
 }
 
 func (d *Daemon) cmdRepeat(r Req) (any, error) {
@@ -402,17 +404,27 @@ func (d *Daemon) playlistID(name string) (int64, error) {
 }
 
 func (d *Daemon) cmdPlaylistList(Req) (any, error) {
-	rows, err := d.db.Query(`SELECT p.name, count(pt.track_id) FROM playlists p LEFT JOIN playlist_tracks pt ON pt.playlist_id = p.id GROUP BY p.id ORDER BY p.name`)
+	rows, err := d.db.Query(`SELECT p.name, count(pt.track_id), p.rule IS NOT NULL FROM playlists p LEFT JOIN playlist_tracks pt ON pt.playlist_id = p.id GROUP BY p.id ORDER BY p.name`)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	var out []string
+	var smart []int
 	for rows.Next() {
 		var n string
 		var c int
-		rows.Scan(&n, &c)
+		var isSmart bool
+		rows.Scan(&n, &c, &isSmart)
+		if isSmart {
+			smart = append(smart, len(out))
+		}
 		out = append(out, fmt.Sprintf("%s (%d)", n, c))
+	}
+	rows.Close()
+	for _, i := range smart { // count by running the rule (after rows.Close: one connection is enough)
+		n := playlistName(out[i])
+		got, _ := d.ctxTracks(Ctx{Kind: "playlist", Name: n})
+		out[i] = fmt.Sprintf("%s (smart, %d)", n, len(got))
 	}
 	return out, nil
 }
@@ -421,6 +433,19 @@ func (d *Daemon) cmdPlaylistShow(r Req) (any, error) {
 	pid, err := d.playlistID(arg(r, 0))
 	if err != nil {
 		return nil, err
+	}
+	if rule := d.playlistRule(pid); rule != "" {
+		got, err := d.ctxTracks(Ctx{Kind: "playlist", Name: arg(r, 0)})
+		if err != nil {
+			return nil, err
+		}
+		out := []string{"rule: " + rule}
+		for i, id := range got {
+			if t, err := d.track(id); err == nil {
+				out = append(out, fmt.Sprintf("%d. %d: %s - %s", i+1, id, t.Artist, t.Title))
+			}
+		}
+		return out, nil
 	}
 	rows, err := d.db.Query(`SELECT pt.pos, t.id, coalesce(t.artist,''), coalesce(t.title,''), t.missing FROM playlist_tracks pt
 		JOIN tracks t ON t.id = pt.track_id WHERE pt.playlist_id = ? ORDER BY pt.pos`, pid)
@@ -448,6 +473,51 @@ func (d *Daemon) cmdPlaylistCreate(r Req) (any, error) {
 	}
 	_, err := d.db.Exec(`INSERT INTO playlists(name) VALUES (?)`, arg(r, 0))
 	return "created", err
+}
+
+// playlist.smart <name> field=value...: create a smart playlist, or change its rule. See smartWhere.
+func (d *Daemon) cmdPlaylistSmart(r Req) (any, error) {
+	name := arg(r, 0)
+	if name == "" {
+		return nil, errors.New("playlist.smart <name> genre=house bpm=118..124 key=8A,9A notplayed=3d ...")
+	}
+	if _, _, err := smartWhere(r.Opts); err != nil {
+		return nil, err
+	}
+	if pid, err := d.playlistID(name); err == nil && d.playlistRule(pid) == "" {
+		return nil, fmt.Errorf("%q is a normal playlist: pick another name", name)
+	}
+	b, _ := json.Marshal(r.Opts)
+	if _, err := d.db.Exec(`INSERT INTO playlists(name, rule) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET rule = excluded.rule`, name, string(b)); err != nil {
+		return nil, err
+	}
+	got, err := d.ctxTracks(Ctx{Kind: "playlist", Name: name})
+	return fmt.Sprintf("smart playlist %s: %d tracks now", name, len(got)), err
+}
+
+// playlistRule is a smart playlist's rule as field=value words, "" for a normal playlist.
+func (d *Daemon) playlistRule(pid int64) string {
+	var js sql.NullString
+	d.db.QueryRow(`SELECT rule FROM playlists WHERE id = ?`, pid).Scan(&js)
+	var rule map[string]string
+	if json.Unmarshal([]byte(js.String), &rule) != nil {
+		return ""
+	}
+	var w []string
+	for k, v := range rule {
+		w = append(w, k+"="+v)
+	}
+	slices.Sort(w)
+	return strings.Join(w, " ")
+}
+
+// editablePlaylist is playlistID for commands that change the stored tracks: smart playlists have none.
+func (d *Daemon) editablePlaylist(name string) (int64, error) {
+	pid, err := d.playlistID(name)
+	if err == nil && d.playlistRule(pid) != "" {
+		err = fmt.Errorf("%q is a smart playlist: its tracks come from its rule (change it with playlist.smart)", name)
+	}
+	return pid, err
 }
 
 func (d *Daemon) cmdPlaylistDelete(r Req) (any, error) {
@@ -478,7 +548,7 @@ func (d *Daemon) appendTracks(pid int64, tracks []int64) error {
 }
 
 func (d *Daemon) cmdPlaylistAdd(r Req) (any, error) {
-	pid, err := d.playlistID(arg(r, 0))
+	pid, err := d.editablePlaylist(arg(r, 0))
 	if err != nil {
 		return nil, err
 	}
@@ -490,7 +560,7 @@ func (d *Daemon) cmdPlaylistAdd(r Req) (any, error) {
 }
 
 func (d *Daemon) cmdPlaylistRemove(r Req) (any, error) {
-	pid, err := d.playlistID(arg(r, 0))
+	pid, err := d.editablePlaylist(arg(r, 0))
 	if err != nil {
 		return nil, err
 	}
@@ -507,7 +577,7 @@ func (d *Daemon) cmdPlaylistRemove(r Req) (any, error) {
 
 // playlist.move <name> <from> <to>: positions as playlist.show prints them. Renumbers the playlist 1..n.
 func (d *Daemon) cmdPlaylistMove(r Req) (any, error) {
-	pid, err := d.playlistID(arg(r, 0))
+	pid, err := d.editablePlaylist(arg(r, 0))
 	if err != nil {
 		return nil, err
 	}
@@ -579,7 +649,10 @@ func (d *Daemon) cmdImportM3U(r Req) (any, error) {
 		}
 	}
 	d.db.Exec(`INSERT OR IGNORE INTO playlists(name) VALUES (?)`, name)
-	pid, _ := d.playlistID(name)
+	pid, err := d.editablePlaylist(name)
+	if err != nil {
+		return nil, err
+	}
 	if err := d.appendTracks(pid, add); err != nil {
 		return nil, err
 	}
@@ -587,7 +660,7 @@ func (d *Daemon) cmdImportM3U(r Req) (any, error) {
 }
 
 func (d *Daemon) cmdExportM3U(r Req) (any, error) {
-	pid, err := d.playlistID(arg(r, 0))
+	pid, err := d.editablePlaylist(arg(r, 0))
 	if err != nil {
 		return nil, err
 	}

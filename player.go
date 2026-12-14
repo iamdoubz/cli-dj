@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"math/rand/v2"
@@ -27,6 +28,7 @@ type Ctx struct {
 	Kind    string // playlist | folder | library | "" (none)
 	Name    string // playlist name or folder path
 	Shuffle bool
+	Mix     bool // order by key and tempo (smart.go), on top of the shuffle
 	Seed    uint64
 	Pos     int // index into ids of the next track
 }
@@ -55,6 +57,15 @@ func (d *Daemon) ctxTracks(c Ctx) ([]int64, error) {
 	case "":
 		return nil, nil
 	case "playlist":
+		var rule sql.NullString
+		d.db.QueryRow(`SELECT rule FROM playlists WHERE name = ?`, c.Name).Scan(&rule)
+		if rule.Valid {
+			var err error
+			if q, args, err = smartQuery(rule.String); err != nil {
+				return nil, err
+			}
+			break
+		}
 		q, args = `SELECT pt.track_id FROM playlist_tracks pt JOIN playlists p ON p.id = pt.playlist_id
 			JOIN tracks t ON t.id = pt.track_id WHERE p.name = ? AND t.missing = 0 ORDER BY pt.pos`, []any{c.Name}
 	case "folder":
@@ -67,9 +78,16 @@ func (d *Daemon) ctxTracks(c Ctx) ([]int64, error) {
 		return nil, fmt.Errorf("unknown context %q", c.Kind)
 	}
 	ids, err := d.ids(q, args...)
-	if c.Shuffle {
+	if c.Shuffle || c.Mix { // mix chains from a shuffled start, so each lap differs
 		r := rand.New(rand.NewPCG(c.Seed, 0))
 		r.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
+	}
+	if c.Mix && err == nil {
+		info, err := d.mixInfos(ids)
+		if err != nil {
+			return nil, err
+		}
+		ids = mixOrder(ids, info)
 	}
 	return ids, err
 }

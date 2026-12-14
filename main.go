@@ -26,10 +26,14 @@ const usage = `usage: clidj [--config file] [--socket path] <command> [args] [ke
   status | skip | history [since=2026-12-01]
   next.set <id>                   play this track next ("change the song")
   queue.add <id>... | queue.remove <pos> | queue.clear | queue.list
-  play.playlist <name> | play.folder <dir> | play.library    [shuffle=on]
+  play.playlist <name> | play.folder <dir> | play.library    [shuffle=on] [mix=on]
+                                  mix=on orders by key and tempo (Camelot neighbours, close BPM)
   repeat off|one|all
   playlist.list | playlist.show <name> | playlist.create <name> | playlist.delete <name>
   playlist.add <name> <id>... | playlist.remove <name> <pos> | playlist.move <name> <from> <to>
+  playlist.smart <name> <field=value>...   rule-based playlist, kept up to date; fields:
+      genre= artist= album= title=  contains (a,b = either)   key=8A,9A,Am   notplayed=3d|12h
+      bpm= lufs= duration= plays=   number or range: 118..124, -16.., ..3
   playlist.import-m3u <name> <file> | playlist.export-m3u <name> <file>
   library.search <words> | scan [folder]
   import.mixxx <mixxxdb.sqlite> [map=/mixxx/prefix=/clidj/prefix]

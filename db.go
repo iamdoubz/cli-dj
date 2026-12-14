@@ -44,6 +44,10 @@ func openDB(path string) (*sql.DB, error) {
 	if _, err := db.Exec(schema); err != nil {
 		return nil, err
 	}
+	// Added in 0.0.11: a smart playlist's rule (JSON field->value, smart.go); NULL = a normal playlist.
+	if _, err := db.Exec(`ALTER TABLE playlists ADD COLUMN rule TEXT`); err != nil && !strings.Contains(err.Error(), "duplicate column") {
+		return nil, err
+	}
 	return db, nil
 }
 

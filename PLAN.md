@@ -357,7 +357,9 @@ The daemon generates the `.liq` script from this file. Users never edit Liquidso
 
 **Phase 4: TUI.** Built: `clidj tui` ([tui.go](tui.go), Bubble Tea v2). Now playing with progress, up next (enter = play next, x = remove), search (enter = play next, a = add to queue), playlists (S = shuffle), 7-day history, live EQ (←→ band, ↑↓ dB), repeat, on/off air, voice duck. It polls `status` and `queue.list` once a second instead of a `subscribe` event stream: simpler, and cheap on a local socket. Tested with a model test and in a real pseudo-terminal against the Docker stack. Found and fixed on the way: Liquidsoap reports a not-yet-known duration as `inf`, which made the daemon's JSON reply fail silently.
 
-**Backlog:** HTTP POST transport, smart playlists, smart shuffle by BPM/key, Shoutcast, record stream to file, `watch` scan mode, Mixxx intro/outro transitions.
+**Smart playlists and mix mode.** Built ([smart.go](smart.go)): `playlist.smart` stores a rule (JSON in `playlists.rule`) that becomes parameterized SQL each time the playlist plays; `mix=on` on any `play.*` shuffles, then chains greedily by Camelot distance and tempo (half/double time counts as close) in windows of 200 tracks, so it stays fast on a whole library. Not done: tuning the key/tempo weights by ear, phrase-aware ordering by energy.
+
+**Backlog:** HTTP POST transport, Shoutcast, record stream to file, `watch` scan mode, Mixxx intro/outro transitions.
 
 ---
 

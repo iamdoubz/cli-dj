@@ -53,6 +53,7 @@ type tui struct {
 	err     string
 	w, h    int
 	shuffle bool     // for play.playlist
+	mix     bool     // for play.playlist and L: order by key and tempo
 	artID   int64    // track whose cover is in art
 	art     []string // cover drawn as artRows lines, top right; nil if none
 }
@@ -324,10 +325,13 @@ func (m *tui) key(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		v := min(1, max(0, m.st.Duck+d))
 		return m, m.send("voice.duck", fmt.Sprintf("%.2f", v))
 	case "L":
-		return m, m.send2(Req{Cmd: "play.library", Opts: map[string]string{"shuffle": "on"}})
+		return m, m.send2(Req{Cmd: "play.library", Opts: map[string]string{"shuffle": "on", "mix": fmt.Sprint(m.mix)}})
 	case "S":
 		m.shuffle = !m.shuffle
 		m.flash = fmt.Sprintf("play playlists with shuffle: %v", m.shuffle)
+	case "M":
+		m.mix = !m.mix
+		m.flash = fmt.Sprintf("mix (order by key and tempo) for P and L: %v", m.mix)
 	case "enter":
 		switch m.mode {
 		case "main", "search":
@@ -350,10 +354,7 @@ func (m *tui) key(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			name = playlistName(sel)
 		}
 		if (m.mode == "playlists" || m.mode == "playlist") && name != "" {
-			r := Req{Cmd: "play.playlist", Args: []string{name}}
-			if m.shuffle {
-				r.Opts = map[string]string{"shuffle": "on"}
-			}
+			r := Req{Cmd: "play.playlist", Args: []string{name}, Opts: map[string]string{"shuffle": fmt.Sprint(m.shuffle), "mix": fmt.Sprint(m.mix)}}
 			return m, m.send2(r)
 		}
 	case "n":
@@ -571,7 +572,7 @@ var footer = map[string]string{
 	"main":      "s skip · enter play next · x remove · L play library · / search · p playlists · h history · e EQ · r repeat · b beatmatch/crossfade · t on/off air · [ ] duck · ? help · q quit",
 	"eq":        "←→ band · ↑↓ ±1 dB · 0 reset band · esc done",
 	"search":    "type, enter to search · ↑↓ select · enter play next · a add to queue · + add to playlist · / new search · esc back",
-	"playlists": "enter open · P play · S toggle shuffle · n new playlist · esc back",
+	"playlists": "enter open · P play · S toggle shuffle · M toggle mix · n new playlist · esc back",
 	"playlist":  "enter play track next · P play playlist · K/J or shift+↑↓ move · x remove · / then + adds tracks · esc back",
 	"history":   "esc back",
 	"help":      "esc back",
@@ -581,9 +582,11 @@ const helpText = `s        skip to the next track (crossfade)
 enter    play the selected track next
 x        remove the selected track from the queue
 L        play the whole library, shuffled
+M        mix on/off for L and P: orders by key and tempo (harmonic mixing)
 /        search the library; then a = add to queue, enter = play next,
          + = add to the playlist you opened last
-p        playlists: enter opens one, P plays it (S toggles shuffle), n makes a new one
+p        playlists: enter opens one, P plays it (S toggles shuffle), n makes a new one;
+         smart playlists (made with clidj playlist.smart) show "smart" and can't be edited here
          in a playlist: K/J (or shift+up/down) move a track, x removes it, P plays it
 h        what played in the last 7 days
 e        master EQ: left/right picks a band, up/down changes it by 1 dB
